@@ -87,6 +87,10 @@ def main():
         for m in json.loads((folder / "manifest.json").read_text(encoding="utf-8")):
             c.execute("INSERT INTO models3d(name,category,path,size,is_default,created_at) VALUES (?,?,?,?,?,?)",
                       (m["name"], m["category"], f"storage/models3d/{m['id']}.glb", (folder / f"{m['id']}.glb").stat().st_size, int(m["is_default"]), now_iso()))
+        # The hosting service has an older SQLite (before 3.43) that cannot read the usual index. The demo never deletes, so a plain one is enough.
+        c.execute("DROP TABLE chunks_fts")
+        c.execute("""CREATE VIRTUAL TABLE chunks_fts USING fts5(text, title, content='', tokenize="unicode61 remove_diacritics 2")""")
+        c.execute("INSERT INTO chunks_fts(rowid,text,title) SELECT id,text,title FROM chunks")
         c.execute("DELETE FROM jobs")
         c.execute("DELETE FROM alerts")
     with db() as c:
