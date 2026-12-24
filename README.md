@@ -6,7 +6,6 @@ Salle de classe connectée : un ESP32 commande la capture du tableau et l'enregi
 
 | | |
 | --- | --- |
-| Démonstration en ligne (lecture seule) | DEMO_URL |
 | Simulation Wokwi | https://wokwi.com/projects/483750437542796289 |
 | Schéma de câblage | [docs/schemas/cablage.png](docs/schemas/cablage.png) |
 | Architecture du système | [docs/schemas/architecture.png](docs/schemas/architecture.png) |
@@ -26,10 +25,9 @@ Wokwi ne simule pas de capteur d'image : l'ESP32 décide **quand** filmer, et la
 | --- | --- |
 | ![Capture du tableau](docs/images/capture.jpg) | ![Studio 3D](docs/images/studio-3d.jpg) |
 
-## Voir le projet sans rien installer
+## Voir la simulation sans rien installer
 
-- **Démonstration en ligne** : ouvrir DEMO_URL. Elle contient des données d'exemple et ne permet ni d'enregistrer ni de modifier.
-- **Simulation** : ouvrir le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`. La démonstration affiche alors « Device online » dans Settings, IoT and Wokwi.
+- **Simulation** : ouvrir le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`.
 
 ## Lancer l'application complète (Windows 10 ou 11)
 
