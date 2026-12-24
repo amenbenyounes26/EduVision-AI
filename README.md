@@ -6,12 +6,38 @@ Salle de classe connectée : un ESP32 commande la capture du tableau et l'enregi
 
 | | |
 | --- | --- |
-| Démonstration en ligne (lecture seule) | https://eduvision-ai-delta.vercel.app |
+| Site web | https://eduvision-ai-delta.vercel.app |
 | Simulation Wokwi | https://wokwi.com/projects/483750437542796289 |
 | Schéma de câblage | [docs/schemas/cablage.png](docs/schemas/cablage.png) |
 | Architecture du système | [docs/schemas/architecture.png](docs/schemas/architecture.png) |
 
 ![Page d'accueil de l'application](docs/images/accueil.jpg)
+
+## Voir le projet
+
+Rien à installer : deux liens à ouvrir dans le navigateur.
+
+### 1. Le site web
+
+Ouvrir https://eduvision-ai-delta.vercel.app, puis parcourir :
+
+- **Smart Capture** : un tableau photographié et son texte reconnu
+- **My Courses** et **Documents** : les cours et les PDF
+- **3D Classroom Studio** : la salle de classe en 3D
+- **Settings, IoT and Wokwi** : l'état de la liaison avec l'ESP32
+
+Le site est en lecture seule et contient des données d'exemple : il ne filme pas, n'enregistre pas et l'assistant n'y répond pas.
+
+### 2. La simulation de l'ESP32
+
+Ouvrir le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`.
+
+| Bouton | Résultat dans Wokwi |
+| --- | --- |
+| Rouge | La LED rouge clignote et la console affiche `photo: sent to EduVision` |
+| Vert, ou noir sur la caméra | La console affiche `record_toggle: sent to EduVision` |
+
+La LED bleue s'allume quand un enregistrement est confirmé par le serveur EduVision AI, ce que le site en lecture seule ne fait pas.
 
 ## Fonctionnement
 
@@ -25,39 +51,6 @@ Wokwi ne simule pas de capteur d'image : l'ESP32 décide **quand** filmer, et la
 | Tableau et texte reconnu | Salle de classe 3D |
 | --- | --- |
 | ![Capture du tableau](docs/images/capture.jpg) | ![Studio 3D](docs/images/studio-3d.jpg) |
-
-## Voir le projet sans rien installer
-
-- **Démonstration en ligne** : ouvrir https://eduvision-ai-delta.vercel.app. Elle contient des données d'exemple et ne permet ni d'enregistrer ni de modifier.
-- **Simulation** : ouvrir le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`. La démonstration affiche alors « Device online » dans Settings, IoT and Wokwi.
-
-## Lancer l'application complète (Windows 10 ou 11)
-
-### Installation, une seule fois
-
-1. Installer [Python 3.12 ou 3.13](https://www.python.org/downloads/) en cochant **Add Python to PATH**.
-2. Télécharger le projet : bouton **Code**, **Download ZIP**, puis extraire le dossier.
-3. Double-cliquer sur `INSTALLER.bat` et attendre « Installation complete ».
-4. Facultatif : [FFmpeg](https://ffmpeg.org) pour les vidéos et [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) pour lire du texte sans internet.
-5. Facultatif : pour l'assistant, les résumés et la lecture des formules, créer une clé gratuite sur https://console.groq.com/keys et la coller dans **Settings, AI**.
-
-### Utilisation
-
-1. Double-cliquer sur `LANCER_EDUVISION.bat`. L'application s'ouvre dans le navigateur à l'adresse http://127.0.0.1:5000.
-2. Ouvrir **Smart Capture**, cliquer sur **Turn on the camera** et autoriser la caméra.
-3. Ouvrir la [simulation Wokwi](https://wokwi.com/projects/483750437542796289), la lancer et garder les deux fenêtres visibles.
-4. Appuyer sur les boutons :
-
-| Dans Wokwi | Dans l'application |
-| --- | --- |
-| Bouton noir sur la caméra, ou bouton vert | Démarre ou arrête l'enregistrement (LED bleue) |
-| Bouton rouge | Prend une photo du tableau (LED rouge) |
-
-Pour arrêter : bouton de profil en haut à droite, **Stop EduVision AI**.
-
-La simulation est plus lente que le temps réel : une commande peut prendre quelques secondes. En cas de problème, voir [hardware/wokwi/README.md](hardware/wokwi/README.md).
-
-> Le broker MQTT est public et toutes les copies du projet utilisent le même topic. Si plusieurs personnes ouvrent l'application en même temps, les boutons agissent chez chacune. Pour s'isoler, choisir un autre topic dans `sketch.ino` et dans **Settings, IoT and Wokwi**.
 
 ## Schémas
 
@@ -96,20 +89,13 @@ La simulation est plus lente que le temps réel : une commande peut prendre quel
 | `artificial_intelligence/` | détection du tableau, lecture du texte, transcription, résumés |
 | `pdf/` | création des PDF |
 | `frontend/` | interface web (Preact, Three.js) |
-| `desktop/` | ancienne interface de bureau |
 | `simulators/` | envoi de captures d'essai sans carte |
 | `samples/` | image de tableau et 52 modèles 3D |
 | `scripts/` | lancement, import des modèles, création des schémas et des données d'exemple |
 | `tests/` | tests automatiques |
-| `api/`, `demo/` | démonstration en ligne (Vercel) et ses données d'exemple |
+| `api/`, `demo/` | site en ligne (Vercel) et ses données d'exemple |
 | `docs/` | schémas, images et [notes techniques](docs/SMART_CLASSROOM.md) |
-
-Lancer les tests :
-
-```powershell
-venv\Scripts\python.exe -m pytest -q tests
-```
 
 ## Données et sécurité
 
-La base et les fichiers restent sur l'ordinateur (`data_base/`, `storage/`) et la clé Groq reste dans `.env`. Rien de cela n'est publié. Le texte et les images à analyser sont envoyés à Groq seulement si une clé est renseignée.
+Le site ne contient que des données d'exemple. Aucune clé d'accès n'est publiée dans ce dépôt.
