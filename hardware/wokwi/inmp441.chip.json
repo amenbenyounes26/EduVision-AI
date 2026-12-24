@@ -1,0 +1,14 @@
+
+{
+  "name": "inmp441",
+  "author": "EduVision AI",
+  "pins": [
+    "VDD",
+    "GND",
+    "SCK",
+    "WS",
+    "SD",
+    "L/R"
+  ],
+  "controls": []
+}

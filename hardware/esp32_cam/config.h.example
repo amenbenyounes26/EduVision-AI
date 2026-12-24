@@ -1,0 +1,8 @@
+#pragma once
+#define WIFI_SSID "YOUR_WIFI_NAME"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+#define SERVER_URL "http://192.168.1.10:5000"
+// IMPORTANT: use the SAME session ID on both ESP32 boards for one lecture.
+// Use only letters, digits, underscore and hyphen.
+#define SESSION_ID "cours_test_001"
+#define API_TOKEN "" // Optional; must match API_TOKEN in the PC .env\n

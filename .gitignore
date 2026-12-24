@@ -1,0 +1,21 @@
+# Secrets and personal data: never published
+.env
+/data_base/
+/storage/*
+!/storage/.gitkeep
+/backups/
+/dev_data/
+
+# Local environment
+venv/
+venv_old_broken/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+.vercel/
+*.log
+
+# Kept on this computer only
+/archive/
+/hardware/wokwi/wokwigw/

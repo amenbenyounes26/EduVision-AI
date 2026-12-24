@@ -1,0 +1,26 @@
+
+{
+  "name": "ov2640",
+  "author": "EduVision AI",
+  "pins": [
+    "3V3",
+    "GND",
+    "SIOC",
+    "SIOD",
+    "XCLK",
+    "PCLK",
+    "VSYNC",
+    "HREF",
+    "D0",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "RESET",
+    "PWDN"
+  ],
+  "controls": []
+}

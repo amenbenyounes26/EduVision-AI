@@ -1,0 +1,80 @@
+/* Tokens, reset, typography. Hues other than the accent always identify a course or a state. */
+@font-face { font-family: Geist; font-display: swap; src: url(/assets/vendor/fonts/geist-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Geist; font-display: swap; src: url(/assets/vendor/fonts/geist-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 100 900; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+
+:root {
+  --accent: #6366f1;
+  --accent-ink: #fff;
+  --font: Geist, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --display: "General Sans", var(--font);
+  --r-panel: 22px; --r-card: 16px; --r-control: 11px; --r-small: 8px;
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --fast: .16s; --slow: .34s;
+  --side: 262px;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: hsl(260 87% 3%); --bg-2: hsl(260 50% 6%); --surface: hsl(258 32% 8.5%); --surface-2: hsl(257 25% 13.5%); --sunken: hsl(260 60% 4%);
+  --glass: hsl(259 40% 9% / .6); --glass-strong: hsl(258 34% 11% / .88); --edge: rgba(255, 255, 255, .09); --edge-top: rgba(255, 255, 255, .2);
+  --line: hsl(40 6% 95% / .085); --hover: hsl(40 6% 95% / .06); --press: hsl(40 6% 95% / .11);
+  --ink: hsl(40 6% 95%); --ink-2: hsl(40 6% 82%); --muted: hsl(255 9% 65%);
+  --accent-text: color-mix(in oklab, var(--accent) 62%, white); --accent-soft: color-mix(in oklab, var(--accent) 24%, transparent);
+  --ok: #57c79a; --warn: #fcd34d; --error: #f58089; --rec: #ff5a5f;
+  --shadow: inset 0 1px 1px rgba(255, 255, 255, .06), 0 12px 32px -18px rgba(0, 0, 0, .8); --shadow-lift: inset 0 1px 1px rgba(255, 255, 255, .1), 0 24px 70px -18px rgba(0, 0, 0, .85);
+  --wash: .3;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1f2f6; --bg-2: #e9ebf1; --surface: #fdfdfe; --surface-2: #f3f4f8; --sunken: #e8eaf0;
+  --glass: rgba(252, 252, 254, .68); --glass-strong: rgba(253, 253, 255, .86); --edge: rgba(28, 32, 54, .09); --edge-top: rgba(255, 255, 255, .95);
+  --line: rgba(28, 32, 54, .085); --hover: rgba(28, 32, 54, .05); --press: rgba(28, 32, 54, .09);
+  --ink: #1c1e27; --ink-2: #434756; --muted: #686c7d;
+  --accent-text: color-mix(in oklab, var(--accent) 78%, black); --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
+  --ok: #1b7f58; --warn: #8f6208; --error: #c03442; --rec: #dc3a41;
+  --shadow: 0 1px 2px rgba(28, 32, 54, .05), 0 8px 24px -14px rgba(28, 32, 54, .16); --shadow-lift: 0 24px 70px -20px rgba(28, 32, 54, .32), 0 4px 14px rgba(28, 32, 54, .08);
+  --wash: .15;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--font); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; overflow: hidden; }
+h1, h2, h3, h4, p { margin: 0; }
+h1, h2 { font-family: var(--display); }
+h1 { font-size: 27px; line-height: 1.2; font-weight: 600; letter-spacing: -.022em; }
+h2 { font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: -.014em; }
+h3 { font-size: 15px; line-height: 1.4; font-weight: 600; letter-spacing: -.006em; }
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+button:disabled { cursor: default; }
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { text-decoration: underline; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+img, video { display: block; max-width: 100%; }
+::selection { background: color-mix(in oklab, var(--accent) 38%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted) 38%, transparent); border: 3px solid transparent; background-clip: padding-box; border-radius: 9px; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--muted) 62%, transparent); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.num { font-variant-numeric: tabular-nums; }
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.grow { flex: 1; min-width: 0; }
+.row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.row.wrap { flex-wrap: wrap; }
+.row.center { justify-content: center; }
+.row.between { justify-content: space-between; }
+.stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stack.tight { gap: 4px; }
+.plain { display: inline-flex; border-radius: 6px; color: var(--muted); }
+.plain:hover { color: var(--ink); }
+.glass { background: var(--glass); border: 1px solid var(--edge); border-top-color: var(--edge-top); backdrop-filter: blur(26px) saturate(1.5); }
+.liquid-glass { background: rgba(255, 255, 255, .01); background-blend-mode: luminosity; backdrop-filter: blur(4px); border: none; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .1); position: relative; overflow: hidden; }
+.liquid-glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.4px; background: linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.15) 20%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 60%, rgba(255,255,255,.15) 80%, rgba(255,255,255,.45) 100%); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+mark { background: color-mix(in oklab, var(--accent) 34%, transparent); color: inherit; border-radius: 3px; }
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
