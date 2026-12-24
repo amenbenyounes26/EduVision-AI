@@ -1,9 +1,10 @@
 // Smart Capture: the live camera and recordings, then the review of one whiteboard before its PDF.
-import { html, useState, useEffect, useRef, api, go, useData, device, settings, fmtWhen, fmtDuration, plural, debounce, clamp, onEvent } from '../core.js';
+import { html, DEMO, useState, useEffect, useRef, api, go, useData, device, settings, fmtWhen, fmtDuration, plural, debounce, clamp, onEvent } from '../core.js';
 import { Icon, Button, ActionButton, Load, Empty, Skeleton, Segmented, CourseSelect, Field, Input, ClassHint, Status, Toggle, DropArea, pickFiles, attempt, toast, cx, isBusy, openModal, useSubmit } from '../ui.js';
 import { CaptureCard, captureMenu, uploadCaptures, uploadLectures, openDocument, IMAGE_TYPES, MEDIA_TYPES } from '../library.js';
 import { camera, openCamera, closeCamera, watchCamera, takePicture, startRecording, stopRecording } from '../camera.js';
 import { useElapsed } from '../shell.js';
+import { startDemo, stopDemo } from '../demo.js';
 
 /** One state for the whole station, from the camera, the device and the last recording. */
 export function stationState(cam, recording, last) {
@@ -46,6 +47,31 @@ function Station({ latest }) {
       <a href="#/settings/camera" class="small">Change camera or microphone</a></aside></section>`;
 }
 
+/** Online demo: the buttons of the Wokwi board act here. A sample picture stands in for the camera. */
+function DemoStation({ sample }) {
+  const d = device.use(), { recording } = d, elapsed = useElapsed(recording), [shot, setShot] = useState(0), [note, setNote] = useState('');
+  useEffect(() => onEvent((e) => {
+    if (e.type !== 'demo') return;
+    if (e.what === 'photo') setShot((n) => n + 1);
+    setNote(e.what === 'photo' ? 'Picture requested by the board. This is the sample whiteboard.' : 'Recording stopped. It was simulated, so nothing was saved.');
+  }), []);
+  const online = d.device !== 'offline', on = recording.state === 'recording', busy = recording.state === 'starting' || recording.state === 'stopping';
+  const [led, label] = on ? ['rec', 'Simulated recording'] : busy ? ['warn', recording.state === 'starting' ? 'Starting' : 'Stopping'] : online ? ['ok', 'Board connected'] : ['', 'Board offline'];
+  const picture = sample && (on || shot > 0);
+  return html`<section class="station"><div class="card station-view"><div class=${cx('live', picture && 'on')}>
+      ${picture ? html`<img src=${api.url(`captures/${sample.id}/board`)} alt="Sample whiteboard" />` : html`<div class="live-off"><${Icon} name="cpu" size=${32} />
+        <p>${online ? 'Press a button in Wokwi: red for a picture, green to start a recording.' : 'Start the Wokwi simulation and wait for “MQTT... connected, ready”.'}</p></div>`}
+      ${shot > 0 && html`<div class="flash" key=${shot} />`}
+      <div class="live-status"><span class=${'led ' + led} />${label}${on && html`<b class="num">${fmtDuration(elapsed)}</b>`}</div></div>
+      <div class="station-controls"><${ActionButton} kind="record" icon=${on ? 'square' : 'circle-dot'} run=${on ? stopDemo : startDemo} disabled=${!online || busy}>${on ? 'Stop on the board' : 'Start on the board'}<//>
+        <span class="small muted grow" role="status">${note}</span>${shot > 0 && sample && html`<${Button} icon="scan-text" onClick=${() => go('capture/' + sample.id)}>See the text<//>`}</div></div>
+    <aside class="card pad station-side"><h3>Try it with Wokwi</h3>
+      <a class="btn primary" href=${settings.get()['wokwi.project_url']} target="_blank" rel="noopener"><${Icon} name="external-link" />Open the simulation</a>
+      <p class="small muted">Keep both windows visible side by side: a hidden simulation is paused by the browser.</p>
+      ${recording.error && html`<div class="notice error"><${Icon} name="circle-alert" /><span>${recording.error}</span></div>`}
+      <dl class="facts"><dt>Red button</dt><dd>Picture</dd><dt>Green or black button</dt><dd>Start or stop</dd><dt>Blue LED</dt><dd>${d.device === 'recording' ? 'On' : 'Off'}</dd><dt>Camera</dt><dd>Simulated</dd></dl></aside></section>`;
+}
+
 const FILTERS = { all: () => true, review: (c) => c.status === 'review', busy: (c) => isBusy(c.status) || c.status === 'received', done: (c) => c.status === 'completed', error: (c) => c.status === 'error' };
 function CapturePage({ query }) {
   const from = useData('captures', ['captures', 'courses']), [filter, setFilter] = useState(query.filter || 'all');
@@ -53,7 +79,7 @@ function CapturePage({ query }) {
   const add = (files) => { const media = files.filter((f) => MEDIA_TYPES.includes('.' + f.name.split('.').pop().toLowerCase())), images = files.filter((f) => !media.includes(f)); if (images.length) uploadCaptures(images, { source: 'upload' }); if (media.length) uploadLectures(media); };
   const list = from.data?.captures || [], first = list[0], count = (k) => list.filter(FILTERS[k]).length;
   const latest = first && { status: first.status, recent: Date.now() - new Date(first.updated_at) < 90000 };
-  return html`<${DropArea} onFiles=${add} label="Drop whiteboard pictures or lecture files"><${Station} latest=${latest} />
+  return html`<${DropArea} onFiles=${add} label="Drop whiteboard pictures or lecture files">${DEMO ? html`<${DemoStation} sample=${first} />` : html`<${Station} latest=${latest} />`}
     <div class="section"><div class="toolbar"><h2>Captures</h2><${Segmented} label="Filter" value=${filter} onChange=${setFilter} options=${[{ value: 'all', label: 'All' }, { value: 'review', label: 'To review', count: count('review') }, { value: 'busy', label: 'In progress', count: count('busy') }, { value: 'done', label: 'PDF created' }, { value: 'error', label: 'Failed', count: count('error') }]} /><span class="grow" /><${Button} icon="image-plus" onClick=${async () => add(await pickFiles(IMAGE_TYPES))}>Add pictures<//></div>
       <${Load} from=${from} skeleton=${html`<${Skeleton} rows=${4} height=${230} grid />`}>${() => { const shown = list.filter(FILTERS[filter]); return shown.length ? html`<div class="card-grid">${shown.map((c) => html`<${CaptureCard} key=${c.id} cap=${c} />`)}</div>` : html`<div class="card"><${Empty} icon="scan-text" title=${list.length ? 'No capture in this list' : 'No whiteboard captured yet'} text=${list.length ? '' : 'Point the camera at the board and press “Capture board”, or drop a picture here. The board is straightened, read, and filed in the current class.'} /></div>`; }}<//></div><//>`;
 }

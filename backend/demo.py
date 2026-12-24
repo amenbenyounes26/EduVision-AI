@@ -37,7 +37,7 @@ def guard():
 
 
 def device_status():
-    """State the board left on the broker. The demo only listens: it never sends a command to the board."""
+    """State the board left on the broker. The server only listens; the page itself answers the buttons (frontend/js/demo.js)."""
     from backend.services import store
     with _lock:
         if _device["status"] is None or time.time() - _device["at"] > 10:

@@ -18,7 +18,7 @@ Resume from the checklist below; do not redo the audit.
 - Live updates use one connection per tab and browsers allow six per site: visible tabs, a filming tab and one background tab stay connected (`connectEvents`).
 - With several windows open, the one already allowed to use the camera drives it.
 - Opening page `#/` (`frontend/js/pages/home.js`, `css/home.css`): the video and the General Sans font come from the internet; offline, a plain dark background and Geist replace them.
-- Online demo (Vercel): `api/index.py` sets `EDUVISION_DEMO=1`; `backend/demo.py` makes the app read only and only listens to the state of the board. Sample data: `scripts/build_demo.py`.
+- Online demo (Vercel): `api/index.py` sets `EDUVISION_DEMO=1`; `backend/demo.py` makes the app read only. `frontend/js/demo.js` links the page to the board (MQTT over WebSocket, from the browser): the Wokwi buttons show a sample picture or a simulated recording. It publishes on `<topic>/cmd` only, which the full application ignores, and stays silent when that application answers first. Sample data: `scripts/build_demo.py`.
 - Theme tokens are in `css/base.css`: background `hsl(260 87% 3%)`, text `hsl(40 6% 95%)`, accent `#6366f1`, gradient indigo, purple, amber kept for the brand.
 - The browser cannot close the server: `POST /api/v2/system/stop`, from the profile menu.
 - Desktop window only (`desktop/main.py`): a running window answers a second launch, so a crashed one never blocks the next start.

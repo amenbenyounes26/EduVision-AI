@@ -94,10 +94,7 @@ export const DESKTOP = /QtWebEngine/.test(navigator.userAgent);      // desktop/
 /** Browsers allow six connections per site and each live tab holds one. So only these stay live: visible tabs,
     a tab that films (`busy`), and one tab in the background for the reminders and the device. */
 export async function connectEvents(busy = () => false) {
-  if (DEMO) {                                                                // no live connection online: asks for the device now and then
-    setInterval(() => document.hidden || api.get('device').then((status) => emit({ type: 'device', ...status })).catch(() => {}), 15000);
-    return;
-  }
+  if (DEMO) { (await import('./demo.js')).connectDemo(); return; }           // no server events online: the page listens to the board itself
   // The server prefers a window that may already use the camera: a hidden permission question would block a recording.
   const permission = await navigator.permissions?.query({ name: 'camera' }).catch(() => null);
   let source = null, lost = false, keeper = !navigator.locks;

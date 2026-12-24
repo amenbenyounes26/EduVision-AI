@@ -26,18 +26,22 @@ Ouvrir https://eduvision-ai-delta.vercel.app, puis parcourir :
 - **3D Classroom Studio** : la salle de classe en 3D
 - **Settings, IoT and Wokwi** : l'état de la liaison avec l'ESP32
 
-Le site est en lecture seule et contient des données d'exemple : il ne filme pas, n'enregistre pas et l'assistant n'y répond pas.
+Le site contient des données d'exemple et ne modifie rien : il ne filme pas et l'assistant n'y répond pas.
 
-### 2. La simulation de l'ESP32
+### 2. La simulation de l'ESP32, reliée au site
 
-Ouvrir le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`.
+1. Ouvrir le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`.
+2. Ouvrir [Smart Capture](https://eduvision-ai-delta.vercel.app/#/capture) dans une autre fenêtre et garder **les deux fenêtres visibles côte à côte** : le navigateur met en pause une simulation cachée.
+3. Appuyer sur les boutons dans Wokwi :
 
-| Bouton | Résultat dans Wokwi |
-| --- | --- |
-| Rouge | La LED rouge clignote et la console affiche `photo: sent to EduVision` |
-| Vert, ou noir sur la caméra | La console affiche `record_toggle: sent to EduVision` |
+| Bouton dans Wokwi | Sur la carte | Sur le site |
+| --- | --- | --- |
+| Rouge | La LED rouge clignote | La photo d'exemple du tableau s'affiche |
+| Vert, ou noir sur la caméra | La LED bleue s'allume, puis s'éteint au second appui | L'enregistrement simulé démarre, puis s'arrête |
 
-La LED bleue s'allume quand un enregistrement est confirmé par le serveur EduVision AI, ce que le site en lecture seule ne fait pas.
+Le bouton **Start on the board** du site commande aussi la carte. L'enregistrement est simulé : aucune caméra n'est utilisée et rien n'est sauvegardé. La réponse peut prendre quelques secondes.
+
+> Tous les visiteurs partagent la même liaison MQTT : si plusieurs simulations tournent en même temps, leurs boutons agissent sur toutes les pages ouvertes.
 
 ## Fonctionnement
 
@@ -46,7 +50,7 @@ La LED bleue s'allume quand un enregistrement est confirmé par le serveur EduVi
 3. L'application lit le texte du tableau, transcrit l'enregistrement, range le tout dans le bon cours et crée un PDF.
 4. L'étudiant relit, cherche et pose des questions à l'assistant, qui cite ses sources.
 
-Wokwi ne simule pas de capteur d'image : l'ESP32 décide **quand** filmer, et la webcam de l'ordinateur fournit l'image et le son.
+Wokwi ne simule pas de capteur d'image : l'ESP32 décide **quand** filmer. Dans la version complète, la webcam fournit l'image et le son ; sur le site en ligne, une photo d'exemple la remplace.
 
 | Tableau et texte reconnu | Salle de classe 3D |
 | --- | --- |
@@ -75,9 +79,9 @@ Wokwi ne simule pas de capteur d'image : l'ESP32 décide **quand** filmer, et la
 
 | Topic MQTT | Sens | Contenu |
 | --- | --- | --- |
-| `<topic>/event` | carte vers application | appui sur un bouton |
-| `<topic>/state` | carte vers application | `idle`, `recording` ou `offline` |
-| `<topic>/cmd` | application vers carte | `start`, `stop` ou `ping` |
+| `<topic>/event` | carte vers application et site | appui sur un bouton |
+| `<topic>/state` | carte vers application et site | `idle`, `recording` ou `offline` |
+| `<topic>/cmd` | application ou site vers carte | `start`, `stop` ou `ping` |
 
 ## Organisation du code
 

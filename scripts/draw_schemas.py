@@ -114,7 +114,7 @@ def wiring():
 
 
 def architecture():
-    s = Svg(1600, 900, "EduVision AI : architecture du système", "L'ESP32 décide quand filmer. La webcam de l'ordinateur fournit l'image, car Wokwi ne simule pas de capteur d'image.")
+    s = Svg(1600, 900, "EduVision AI : architecture du système", "L'ESP32 décide quand filmer. Le site web reçoit ses boutons en direct et lui répond par MQTT.")
 
     def box(x, y, w, h, title, lines, fill, stroke):
         s.rect(x, y, w, h, fill, stroke, 14, 2)
@@ -122,15 +122,12 @@ def architecture():
         for i, row in enumerate(lines):
             s.text(x + 22, y + 68 + i * 27, row, 16, SOFT)
 
-    green, amber, blue, violet = "#2c9a55", "#d98a1f", "#2f6fdb", "#8a4fd0"
-    box(48, 180, 330, 250, "ESP32 (simulation Wokwi)", ["Boutons vert et caméra : enregistrer", "Bouton rouge : photo du tableau", "LED bleue : enregistrement", "LED rouge : photo prise", "sketch.ino, WiFi, PubSubClient"], "#eff9f2", green)
-    box(560, 180, 300, 250, "Broker MQTT", ["broker.hivemq.com, port 1883", "topic/state : état de la carte", "topic/event : boutons", "topic/cmd : ordres de l'application"], "#fdf6ea", amber)
-    s.rect(1040, 130, 512, 720, "#f7f8fa", LINE, 18, 2)
-    s.text(1062, 164, "Ordinateur (Windows)", 18, SOFT, weight=700)
-    box(1064, 180, 464, 250, "Serveur EduVision (Python, Flask)", ["Liaison MQTT avec la carte", "API et événements en direct", "Traitements en arrière-plan", "OCR (Tesseract), transcription (Whisper)", "Création des PDF, recherche dans les cours"], "#eef4fe", blue)
-    box(1064, 540, 220, 285, "Navigateur", ["Webcam et micro", "Tableaux et cours", "Emploi du temps", "Assistant", "Salle de classe 3D"], "#f5effd", violet)
-    box(1308, 540, 220, 285, "Données locales", ["Base SQLite", "Photos et vidéos", "Fichiers PDF", "Modèles 3D"], "#ffffff", "#8b93a3")
-    box(560, 600, 300, 170, "API Groq (internet)", ["Lecture des formules", "Résumés de cours", "Réponses de l'assistant"], "#fdeeee", "#d23b3b")
+    green, amber, blue, violet, grey = "#2c9a55", "#d98a1f", "#2f6fdb", "#8a4fd0", "#8b93a3"
+    box(48, 180, 330, 220, "ESP32 (simulation Wokwi)", ["Boutons vert et caméra : enregistrer", "Bouton rouge : photo du tableau", "LED bleue : enregistrement", "LED rouge : photo prise", "sketch.ino, WiFi, PubSubClient"], "#eff9f2", green)
+    box(560, 180, 300, 220, "Broker MQTT", ["broker.hivemq.com", "topic/state : état de la carte", "topic/event : boutons", "topic/cmd : ordres pour la carte"], "#fdf6ea", amber)
+    box(1064, 180, 464, 220, "Site web (navigateur)", ["Interface JavaScript (Preact, Three.js)", "Liaison MQTT en direct (WebSocket)", "Tableaux, cours, emploi du temps", "Salle de classe 3D", "Enregistrement simulé, sans caméra"], "#eef4fe", blue)
+    box(1064, 560, 464, 220, "Serveur web (Vercel)", ["API Flask", "Cours, documents et recherche", "Base SQLite, images, PDF, modèles 3D", "Données d'exemple, en lecture seule"], "#f5effd", violet)
+    box(440, 560, 420, 220, "Traitement des cours", ["Photo et vidéo du cours (webcam)", "Lecture du tableau : OCR Tesseract", "Transcription : Whisper", "Résumés et assistant : API Groq", "Version complète, inactive en ligne"], "#f7f8fa", grey)
 
     def both(x1, x2, y, above, below, color):
         s.arrow(x1, y, x2, y, color)
@@ -138,15 +135,11 @@ def architecture():
         middle = (x1 + x2) / 2
         s.text(middle, y - 12, above, 15, INK, "middle"), s.text(middle, y + 84, below, 15, INK, "middle")
 
-    both(378, 560, 270, "état, boutons", "ordres", green)
-    both(860, 1064, 270, "état, boutons", "ordres", amber)
-    s.arrow(1130, 430, 1130, 540, blue), s.arrow(1200, 540, 1200, 430, violet)
-    s.text(1118, 490, "pages", 15, INK, "end"), s.text(1212, 490, "images, son", 15)
-    s.arrow(1418, 430, 1418, 540, blue)
-    s.text(1430, 490, "stockage", 15)
-    s.line([(1064, 400), (950, 400), (950, 660)], "#d23b3b")
-    s.arrow(950, 660, 860, 660, "#d23b3b")
-    s.text(962, 560, "texte,", 15), s.text(962, 580, "images", 15)
+    both(378, 560, 260, "état, boutons", "ordres", green)
+    both(860, 1064, 260, "état, boutons", "ordres", amber)
+    s.arrow(1230, 400, 1230, 560, blue), s.arrow(1350, 560, 1350, 400, violet)
+    s.text(1218, 486, "requêtes", 15, INK, "end"), s.text(1362, 486, "pages, données", 15)
+    both(860, 1064, 640, "textes, résumés, PDF", "images, son", grey)
     s.save("architecture")
 
 
