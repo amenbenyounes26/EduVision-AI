@@ -31,14 +31,16 @@ uint32_t answerUntil = 0;   // the application may answer the button until then
 bool simulated = false;     // no application: the recording is simulated on the board alone
 
 // Interrupts: a very short click is never missed. Bounces (< 200 ms) are ignored.
-struct Button { uint8_t pin; volatile uint32_t lastEdge; volatile bool pressed; };
-Button recordButton = {RECORD_BUTTON, 0, false};
-Button photoButton = {PHOTO_BUTTON, 0, false};
+struct Button { uint8_t pin; volatile uint32_t lastEdge; volatile bool pressed, down; };
+Button recordButton = {RECORD_BUTTON, 0, false, false};
+Button photoButton = {PHOTO_BUTTON, 0, false, false};
 
 void IRAM_ATTR onButtonEdge(void* arg) {
   Button* b = (Button*)arg;
   uint32_t now = millis();
-  if (digitalRead(b->pin) == LOW && now - b->lastEdge > 200) b->pressed = true;
+  bool low = digitalRead(b->pin) == LOW;      // already released on a very short click: "down" was never seen
+  if ((low || !b->down) && now - b->lastEdge > 200) b->pressed = true;
+  b->down = low;
   b->lastEdge = now;
 }
 
