@@ -1,6 +1,6 @@
 // Window frame: sidebar, top bar, global search, notifications.
-import { html, useState, useEffect, useRef, DEMO, api, route, go, pathOf, settings, saveSettings, courses, device, alerts, online, onEvent, stopped, loadAlerts, debounce, fmtWhen, fmtDuration } from './core.js';
-import { Icon, Button, openMenu, openModal, attempt, cx, Empty, CourseTag, Dot, confirm, hasDialog, toast } from './ui.js';
+import { html, useState, useEffect, useRef, DEMO, api, route, go, pathOf, settings, saveSettings, courses, device, alerts, online, stopped, loadAlerts, debounce, fmtWhen, fmtDuration } from './core.js';
+import { Icon, Button, openMenu, openModal, attempt, cx, Empty, CourseTag, Dot, confirm, hasDialog } from './ui.js';
 import { camera, takePicture } from './camera.js';
 
 export const PAGES = [
@@ -133,17 +133,6 @@ export function CapturePill() {
     <span class=${'led ' + led} /><span class="num">${text}</span></button>`;
 }
 
-/** Online demo: says when the Wokwi board is recording. */
-function DemoPill() {
-  const { recording } = device.use(), elapsed = useElapsed(recording);
-  useEffect(() => onEvent((e) => {
-    if (e.type !== 'demo' || route.get().page === 'capture') return;
-    toast.info(e.what === 'photo' ? 'The Wokwi board asked for a picture.' : 'The Wokwi board stopped the simulated recording.', { label: 'Open', run: () => go('capture') });
-  }), []);
-  return recording.state === 'recording' ? html`<a class="capture-pill recording" href="#/capture"><span class="led rec" /><span class="num">Simulated recording ${fmtDuration(elapsed)}</span></a>`
-    : html`<span class="demo-note">Online demo, read only</span>`;
-}
-
 async function stopServer() {
   if (!(await confirm({ title: 'Stop EduVision AI?', text: 'Class reminders and the Wokwi link stop too. Anything still being processed continues the next time you open it.', action: 'Stop' }))) return;
   attempt(async () => { await api.post('system/stop'); stopped.set(true); });
@@ -155,7 +144,7 @@ function Topbar({ title }) {
   const name = s['profile.name'] || '', initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
   return html`<header class="topbar"><h1 class="title clip">${title}</h1>
     <button type="button" class="globalsearch" aria-label="Search" onClick=${openSearch}><${Icon} name="search" size=${16} /><span>Search</span><kbd>Ctrl K</kbd></button>
-    ${DEMO ? html`<${DemoPill} />` : html`<${CapturePill} />`}
+    ${DEMO ? html`<span class="demo-note">Online demo, read only</span>` : html`<${CapturePill} />`}
     <${Button} kind="ghost" icon=${isDark(s) ? 'sun' : 'moon'} tip=${isDark(s) ? 'Light mode' : 'Dark mode'} onClick=${() => save({ 'appearance.theme': isDark(s) ? 'light' : 'dark' })} />
     <span class="bell"><${Button} kind="ghost" icon="bell" tip=${unread ? `${unread} unread notifications` : 'Notifications'} class=${panel && 'on'} onClick=${() => setPanel(!panel)} />${unread > 0 && html`<i />`}</span>
     <button type="button" class="avatar" aria-label="Profile" data-tip=${name || 'Set your profile'} onClick=${(e) => openMenu(e, [

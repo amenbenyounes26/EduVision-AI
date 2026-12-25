@@ -114,7 +114,7 @@ def wiring():
 
 
 def architecture():
-    s = Svg(1600, 900, "EduVision AI : architecture du système", "L'ESP32 décide quand filmer. Le site web reçoit ses boutons en direct et lui répond par MQTT.")
+    s = Svg(1600, 900, "EduVision AI : architecture du système", "L'ESP32 est simulé dans Wokwi. Le site web affiche son état en direct et teste la caméra de l'ordinateur.")
 
     def box(x, y, w, h, title, lines, fill, stroke):
         s.rect(x, y, w, h, fill, stroke, 14, 2)
@@ -125,7 +125,7 @@ def architecture():
     green, amber, blue, violet, grey = "#2c9a55", "#d98a1f", "#2f6fdb", "#8a4fd0", "#8b93a3"
     box(48, 180, 330, 220, "ESP32 (simulation Wokwi)", ["Boutons vert et caméra : enregistrer", "Bouton rouge : photo du tableau", "LED bleue : enregistrement", "LED rouge : photo prise", "sketch.ino, WiFi, PubSubClient"], "#eff9f2", green)
     box(560, 180, 300, 220, "Broker MQTT", ["broker.hivemq.com", "topic/state : état de la carte", "topic/event : boutons", "topic/cmd : ordres pour la carte"], "#fdf6ea", amber)
-    box(1064, 180, 464, 220, "Site web (navigateur)", ["Interface JavaScript (Preact, Three.js)", "Liaison MQTT en direct (WebSocket)", "Tableaux, cours, emploi du temps", "Salle de classe 3D", "Enregistrement simulé, sans caméra"], "#eef4fe", blue)
+    box(1064, 180, 464, 220, "Site web (navigateur)", ["Interface JavaScript (Preact, Three.js)", "État de Wokwi en direct (WebSocket)", "Test de la caméra : photo et vidéo", "Tableaux, cours, emploi du temps", "Salle de classe 3D"], "#eef4fe", blue)
     box(1064, 560, 464, 220, "Serveur web (Vercel)", ["API Flask", "Cours, documents et recherche", "Base SQLite, images, PDF, modèles 3D", "Données d'exemple, en lecture seule"], "#f5effd", violet)
     box(440, 560, 420, 220, "Traitement des cours", ["Photo et vidéo du cours (webcam)", "Lecture du tableau : OCR Tesseract", "Transcription : Whisper", "Résumés et assistant : API Groq", "Version complète, inactive en ligne"], "#f7f8fa", grey)
 
@@ -136,7 +136,10 @@ def architecture():
         s.text(middle, y - 12, above, 15, INK, "middle"), s.text(middle, y + 84, below, 15, INK, "middle")
 
     both(378, 560, 260, "état, boutons", "ordres", green)
-    both(860, 1064, 260, "état, boutons", "ordres", amber)
+    s.arrow(860, 290, 1064, 290, amber)
+    s.text(962, 278, "état", 15, INK, "middle")
+    s.arrow(640, 400, 640, 560, amber), s.arrow(760, 560, 760, 400, grey)
+    s.text(628, 486, "boutons", 15, INK, "end"), s.text(772, 486, "ordres", 15)
     s.arrow(1230, 400, 1230, 560, blue), s.arrow(1350, 560, 1350, 400, violet)
     s.text(1218, 486, "requêtes", 15, INK, "end"), s.text(1362, 486, "pages, données", 15)
     both(860, 1064, 640, "textes, résumés, PDF", "images, son", grey)

@@ -7,7 +7,7 @@ The simulated ESP32 and EduVision talk in both directions through a public MQTT 
 | Action | Effect |
 | --- | --- |
 | Camera (the black lens on the ov2640, GPIO 4) | click it to start or stop a recording |
-| Green button (GPIO 4) | same as the camera; the blue LED is on while recording |
+| Green button (GPIO 4) | same as the camera; the blue LED is on while recording. When EduVision does not answer, the board simulates the recording alone |
 | Red button (GPIO 16) | takes a picture of the whiteboard and files it in the current course |
 | "Start recording" in EduVision (IoT device) | the device receives `start`, answers `recording`, then the camera starts |
 | "Stop recording" in EduVision | the device receives `stop`, answers `idle`, the video enters the normal processing |

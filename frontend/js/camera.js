@@ -1,6 +1,6 @@
 // The computer's camera: preview, pictures and recordings. The server decides when a recording starts or stops
 // (button in the app or on the IoT device); this module drives the hardware and reports what really happens.
-import { api, createStore, settings, device, onEvent, uploadFile, CLIENT } from './core.js';
+import { DEMO, api, createStore, settings, device, onEvent, uploadFile, CLIENT } from './core.js';
 import { toast } from './ui.js';
 
 // state: disconnected, connecting, connected, error
@@ -96,7 +96,8 @@ function isBlack(source) {
   return pen.getImageData(0, 0, 32, 18).data.every((v, i) => i % 4 === 3 || v < 12);
 }
 
-export async function takePicture({ source = 'camera', session, subject_id } = {}) {
+/** Picture of the camera, as a JPEG. */
+export async function grabPicture() {
   const wasOpen = !!camera.get().stream;
   const stream = await openCamera();
   try {
@@ -113,9 +114,12 @@ export async function takePicture({ source = 'camera', session, subject_id } = {
     }
     video.srcObject = null;
     if (dark) throw new Error('The camera image is black. Check that the lens is not covered.');
-    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.93));
-    return await uploadFile('captures', new File([blob], 'whiteboard.jpg', { type: 'image/jpeg' }), { source, session, subject_id, captured_at: new Date().toISOString() });
+    return await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.93));
   } finally { release(); }
+}
+export async function takePicture({ source = 'camera', session, subject_id } = {}) {
+  const blob = await grabPicture();
+  return uploadFile('captures', new File([blob], 'whiteboard.jpg', { type: 'image/jpeg' }), { source, session, subject_id, captured_at: new Date().toISOString() });
 }
 
 // ------------------------------------------------------------ recording
@@ -172,7 +176,7 @@ async function finish(mine) {
   } catch (error) { toast.error(error); }
 }
 
-export const startRecording = (via) => api.post('device/start', { via, client: CLIENT });
+export const startRecording = async (via) => { if (DEMO) location.hash = '#/capture'; else await api.post('device/start', { via, client: CLIENT }); };      // the online camera test is there
 export const stopRecording = () => api.post('device/stop');
 
 // ------------------------------------------------------------ orders from the server

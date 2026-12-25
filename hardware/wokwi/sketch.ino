@@ -18,6 +18,7 @@
 #define PHOTO_BUTTON  16    // red button: whiteboard picture
 #define PHOTO_LED     17
 #define HEARTBEAT_MS  15000
+#define ANSWER_MS     1500   // without an answer of the application, the board simulates the recording alone
 
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
@@ -26,6 +27,8 @@ char session[48] = "";      // recording in progress, given by the application
 char lastAck[16] = "";
 bool recording = false;
 uint32_t lastBeat = 0, photoLedUntil = 0;
+uint32_t answerUntil = 0;   // the application may answer the button until then
+bool simulated = false;     // no application: the recording is simulated on the board alone
 
 // Interrupts: a very short click is never missed. Bounces (< 200 ms) are ignored.
 struct Button { uint8_t pin; volatile uint32_t lastEdge; volatile bool pressed; };
@@ -82,6 +85,7 @@ void onCommand(char*, byte* payload, unsigned int length) {
   jsonText(json, "id", lastAck, sizeof(lastAck));
   jsonText(json, "session", wanted, sizeof(wanted));
 
+  if (!strcmp(action, "start") || !strcmp(action, "stop")) { answerUntil = 0; simulated = false; }
   if (!strcmp(action, "start") && wanted[0]) {
     strlcpy(session, wanted, sizeof(session));
     recording = true;
@@ -91,7 +95,7 @@ void onCommand(char*, byte* payload, unsigned int length) {
     recording = false;
     session[0] = 0;
   }
-  digitalWrite(RECORD_LED, recording);
+  digitalWrite(RECORD_LED, recording || simulated);
   publishState();              // every order is answered, "ping" included
 }
 
@@ -158,7 +162,19 @@ void setup() {
 void loop() {
   if (!mqtt.connected()) connectMqtt();
   mqtt.loop();
-  if (recordButton.pressed) { recordButton.pressed = false; publishEvent("record_toggle"); }
+  if (recordButton.pressed) { recordButton.pressed = false; publishEvent("record_toggle"); answerUntil = millis() + ANSWER_MS; }
+  if (answerUntil && millis() > answerUntil) {
+    answerUntil = 0;
+    if (recording) {          // left on by an application that was closed
+      recording = simulated = false;
+      session[0] = 0;
+      publishState();
+    } else {
+      simulated = !simulated;
+    }
+    digitalWrite(RECORD_LED, simulated);
+    Serial.println(simulated ? "RECORDING (simulated in Wokwi)" : "STOPPED (simulated in Wokwi)");
+  }
   if (photoButton.pressed) {
     photoButton.pressed = false;
     digitalWrite(PHOTO_LED, HIGH);

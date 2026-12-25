@@ -9,7 +9,7 @@ from flask import jsonify, request
 
 ROOT = Path(__file__).resolve().parents[1]
 CLOSED = ("/api/v2/events", "/api/v2/storage", "/api/v2/ai")      # nothing to show there without the local application
-REFUSED = "This is the online demo: it is read only. Install EduVision AI on your computer to record, import and edit."
+REFUSED = "This is the online demo: it is read only. The camera test is in Smart Capture."
 _lock = threading.Lock()
 _device = {"at": 0.0, "status": None}
 
@@ -37,7 +37,7 @@ def guard():
 
 
 def device_status():
-    """State the board left on the broker. The server only listens; the page itself answers the buttons (frontend/js/demo.js)."""
+    """State the board left on the broker. The demo only listens (see also frontend/js/demo.js)."""
     from backend.services import store
     with _lock:
         if _device["status"] is None or time.time() - _device["at"] > 10:
