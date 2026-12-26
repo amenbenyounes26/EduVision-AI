@@ -114,7 +114,7 @@ def wiring():
 
 
 def architecture():
-    s = Svg(1600, 900, "EduVision AI : architecture du système", "L'ESP32 est simulé dans Wokwi. Le site web affiche son état en direct et teste la caméra de l'ordinateur.")
+    s = Svg(1600, 900, "EduVision AI : architecture du système", "L'ESP32 est simulé dans Wokwi. Tout le reste fonctionne en ligne : le site, le serveur, l'IA et le stockage.")
 
     def box(x, y, w, h, title, lines, fill, stroke):
         s.rect(x, y, w, h, fill, stroke, 14, 2)
@@ -123,26 +123,23 @@ def architecture():
             s.text(x + 22, y + 68 + i * 27, row, 16, SOFT)
 
     green, amber, blue, violet, grey = "#2c9a55", "#d98a1f", "#2f6fdb", "#8a4fd0", "#8b93a3"
-    box(48, 180, 330, 220, "ESP32 (simulation Wokwi)", ["Boutons vert et caméra : enregistrer", "Bouton rouge : photo du tableau", "LED bleue : enregistrement", "LED rouge : photo prise", "sketch.ino, WiFi, PubSubClient"], "#eff9f2", green)
-    box(560, 180, 300, 220, "Broker MQTT", ["broker.hivemq.com", "topic/state : état de la carte", "topic/event : boutons", "topic/cmd : ordres pour la carte"], "#fdf6ea", amber)
-    box(1064, 180, 464, 220, "Site web (navigateur)", ["Interface JavaScript (Preact, Three.js)", "État de Wokwi en direct (WebSocket)", "Test de la caméra : photo et vidéo", "Tableaux, cours, emploi du temps", "Salle de classe 3D"], "#eef4fe", blue)
-    box(1064, 560, 464, 220, "Serveur web (Vercel)", ["API Flask", "Cours, documents et recherche", "Base SQLite, images, PDF, modèles 3D", "Données d'exemple, en lecture seule"], "#f5effd", violet)
-    box(440, 560, 420, 220, "Traitement des cours", ["Photo et vidéo du cours (webcam)", "Lecture du tableau : OCR Tesseract", "Transcription : Whisper", "Résumés et assistant : API Groq", "Version complète, inactive en ligne"], "#f7f8fa", grey)
+    box(48, 180, 400, 220, "ESP32 (simulation Wokwi)", ["Boutons vert et caméra : enregistrer", "Bouton rouge : photo du tableau", "LED bleue : enregistrement", "LED rouge : photo prise", "sketch.ino, WiFi, PubSubClient"], "#eff9f2", green)
+    box(610, 180, 340, 220, "Broker MQTT", ["broker.hivemq.com", "topic/state : état de la carte", "topic/event : boutons", "topic/cmd : ordres pour la carte *"], "#fdf6ea", amber)
+    box(1112, 180, 416, 220, "Site web (navigateur)", ["Interface JavaScript (Preact, Three.js)", "Cours, tableaux, messages vocaux", "Assistant pédagogique", "Salle de classe 3D", "Appareils de la carte en direct"], "#eef4fe", blue)
+    box(1112, 540, 416, 220, "Serveur Flask (Vercel)", ["Comptes, espaces privés, invités", "Cours, documents et recherche", "Traitement des images et de la voix", "Création des PDF", "Clé de l'IA gardée sur le serveur"], "#f5effd", violet)
+    box(610, 540, 340, 220, "Intelligence artificielle (Groq)", ["Lecture du tableau", "Transcription de la voix (Whisper)", "Résumés", "Réponses de l'assistant"], "#f7f8fa", grey)
+    box(48, 540, 400, 220, "Stockage (Supabase)", ["Un espace séparé par utilisateur", "Base SQLite de chaque espace", "Images, sons, documents et PDF"], "#eff9f2", green)
 
-    def both(x1, x2, y, above, below, color):
-        s.arrow(x1, y, x2, y, color)
-        s.arrow(x2, y + 60, x1, y + 60, color)
-        middle = (x1 + x2) / 2
-        s.text(middle, y - 12, above, 15, INK, "middle"), s.text(middle, y + 84, below, 15, INK, "middle")
-
-    both(378, 560, 260, "état, boutons", "ordres", green)
-    s.arrow(860, 290, 1064, 290, amber)
-    s.text(962, 278, "état", 15, INK, "middle")
-    s.arrow(640, 400, 640, 560, amber), s.arrow(760, 560, 760, 400, grey)
-    s.text(628, 486, "boutons", 15, INK, "end"), s.text(772, 486, "ordres", 15)
-    s.arrow(1230, 400, 1230, 560, blue), s.arrow(1350, 560, 1350, 400, violet)
-    s.text(1218, 486, "requêtes", 15, INK, "end"), s.text(1362, 486, "pages, données", 15)
-    both(860, 1064, 640, "textes, résumés, PDF", "images, son", grey)
+    s.arrow(448, 290, 610, 290, green), s.arrow(950, 290, 1112, 290, amber)
+    s.text(529, 278, "état, boutons", 15, INK, "middle"), s.text(1031, 278, "état, boutons", 15, INK, "middle")
+    s.arrow(1260, 400, 1260, 540, blue), s.arrow(1380, 540, 1380, 400, violet)
+    s.text(1248, 476, "requêtes", 15, INK, "end"), s.text(1392, 476, "pages, données", 15)
+    s.arrow(1112, 620, 950, 620, violet), s.arrow(950, 680, 1112, 680, grey)
+    s.text(1031, 608, "images, voix", 15, INK, "middle"), s.text(1031, 704, "textes", 15, INK, "middle")
+    s.line([(1320, 806), (248, 806)], violet)
+    s.arrow(248, 806, 248, 760, violet), s.arrow(1320, 806, 1320, 760, violet)
+    s.text(784, 796, "données et fichiers", 15, INK, "middle")
+    s.text(48, 862, "* Les ordres sont envoyés par l'application installée sur un ordinateur. En ligne, le site lit l'état et les boutons ; la carte simule seule l'enregistrement.", 15, SOFT)
     s.save("architecture")
 
 

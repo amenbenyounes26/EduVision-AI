@@ -52,7 +52,7 @@ Wokwi ne simule pas de capteur d'image : l'ESP32 décide **quand** filmer. La we
 
 | Tableau et texte reconnu | Salle de classe 3D |
 | --- | --- |
-| ![Capture du tableau](docs/images/capture.jpg) | ![Studio 3D](docs/images/studio-3d.jpg) |
+| ![Capture du tableau](docs/images/capture.jpg) | ![Test des appareils dans la salle 3D](docs/images/studio-3d.jpg) |
 
 ## Schémas
 
@@ -77,9 +77,9 @@ Wokwi ne simule pas de capteur d'image : l'ESP32 décide **quand** filmer. La we
 
 | Topic MQTT | Sens | Contenu |
 | --- | --- | --- |
-| `<topic>/event` | carte vers application | appui sur un bouton |
+| `<topic>/event` | carte vers application et site | appui sur un bouton |
 | `<topic>/state` | carte vers application et site | `idle`, `recording` ou `offline` |
-| `<topic>/cmd` | application vers carte | `start`, `stop` ou `ping` |
+| `<topic>/cmd` | application installée vers carte | `start`, `stop` ou `ping` |
 
 ## Organisation du code
 
