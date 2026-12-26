@@ -98,7 +98,7 @@ export function connectOnline() {
 /** Records the camera of the visitor. The video stays in the memory of the page: nothing is sent. Returns the function that stops it. */
 export function recordLocally(stream, done) {
   const type = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find((t) => window.MediaRecorder?.isTypeSupported(t));
-  if (!type) throw new Error('This browser cannot record video');
+  if (!type) throw new Error('Ce navigateur ne peut pas enregistrer de vidéo');
   const media = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 2_500_000 }), pieces = [];
   media.ondataavailable = (e) => e.data.size && pieces.push(e.data);
   media.onstop = () => done(new Blob(pieces, { type: type.split(';')[0] }));

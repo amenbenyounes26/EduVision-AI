@@ -205,7 +205,7 @@ export class Viewport {
       if (lens) item.lens = new THREE.Vector3(...lens).multiplyScalar(model.scale).applyAxisAngle(new THREE.Vector3(0, 1, 0), holder.rotation.y);
       this._put(item, holder, false);
     } catch (error) {
-      if (item.key === key && !this.dead) { this._put(item, standIn(item.data.type), true); this.onProblem(`The model “${model.name}” could not be opened: ${error.message}`); }
+      if (item.key === key && !this.dead) { this._put(item, standIn(item.data.type), true); this.onProblem(`Le modèle “${model.name}” n’a pas pu être ouvert : ${error.message}`); }
     }
   }
   _put(item, shape, own) {

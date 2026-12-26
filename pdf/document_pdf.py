@@ -145,7 +145,7 @@ def build_pdf(path, title, body, course=None, date=None, label="Document", image
         if image:
             img = Image(str(image))
             img._restrictSize(width - 12, 17 * cm)          # the text column has 6 pt of padding on each side
-            story.append(KeepTogether([Paragraph("Captured whiteboard", styles["h2"]), Spacer(1, 4), img]))
+            story.append(KeepTogether([Paragraph("Tableau capturé", styles["h2"]), Spacer(1, 4), img]))
         if note:
             story += [Spacer(1, 10), Paragraph(escape(note), styles["meta"])]
         doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=2.2 * cm, rightMargin=2.2 * cm, topMargin=2 * cm, bottomMargin=2.3 * cm,

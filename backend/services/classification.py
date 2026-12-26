@@ -103,7 +103,7 @@ def classify(when, text="", use_ai=False):
     with db() as c:
         subjects = [dict(r) for r in c.execute("SELECT * FROM subjects")]
     if not subjects:
-        return {"subject_id": None, "method": None, "confidence": 0, "reason": "No course exists yet"}
+        return {"subject_id": None, "method": None, "confidence": 0, "reason": "Aucun cours n’existe encore"}
     names = {s["id"]: s["name"] for s in subjects}
     slots, content = _by_time(moment), _by_content(text, subjects)
     top = max(content, key=content.get) if content else None
@@ -117,31 +117,31 @@ def classify(when, text="", use_ai=False):
             sid = best["subject_id"]
             if strong and top != sid:
                 return {"subject_id": top, "method": "content", "confidence": 0.6,
-                        "reason": f"The content matches {names[top]}, although {names[sid]} is scheduled at {clock}. Please confirm."}
+                        "reason": f"Le contenu correspond à {names[top]}, alors que {names[sid]} est prévu à {clock}. À confirmer."}
             return {"subject_id": sid, "method": "timetable", "confidence": 0.95 if slots[0][0] == 1 else 0.75,
-                    "reason": f"{names[sid]} is scheduled {best['start_time']} to {best['end_time']}"}
+                    "reason": f"{names[sid]} est prévu de {best['start_time']} à {best['end_time']}"}
         ranked = sorted(in_slot, key=lambda s: -content.get(s, 0))
         first, second = content.get(ranked[0], 0), content.get(ranked[1], 0)
         listed = ", ".join(names[s] for s in ranked)
         if first - second >= 0.15:
             return {"subject_id": ranked[0], "method": "timetable+content", "confidence": 0.85,
-                    "reason": f"Several classes at {clock} ({listed}); the content matches {names[ranked[0]]}"}
+                    "reason": f"Plusieurs séances à {clock} ({listed}) ; le contenu correspond à {names[ranked[0]]}"}
         in_progress = [x for closeness, x in slots if closeness == 1]
         if len({x["subject_id"] for x in in_progress}) == 1:
             sid = in_progress[0]["subject_id"]
-            return {"subject_id": sid, "method": "timetable", "confidence": 0.7, "reason": f"{names[sid]} was in progress at {clock}"}
+            return {"subject_id": sid, "method": "timetable", "confidence": 0.7, "reason": f"{names[sid]} était en cours à {clock}"}
         return {"subject_id": ranked[0], "method": "timetable", "confidence": 0.4,
-                "reason": f"Overlapping classes at {clock}: {listed}. Please confirm."}
+                "reason": f"Séances simultanées à {clock} : {listed}. À confirmer."}
     if strong:
-        return {"subject_id": top, "method": "content", "confidence": round(content[top], 2), "reason": f"The content matches {names[top]}"}
+        return {"subject_id": top, "method": "content", "confidence": round(content[top], 2), "reason": f"Le contenu correspond à {names[top]}"}
     if use_ai and len(_words(text)) >= 12:
         guess = _ask_ai(text, subjects)
         if guess:
             return guess
     if top is not None and content[top] >= 0.35:
         return {"subject_id": top, "method": "content", "confidence": round(content[top], 2),
-                "reason": f"The content may match {names[top]}. Please confirm."}
-    return {"subject_id": None, "method": None, "confidence": 0, "reason": f"No class at {clock} and no clear match in the content"}
+                "reason": f"Le contenu pourrait correspondre à {names[top]}. À confirmer."}
+    return {"subject_id": None, "method": None, "confidence": 0, "reason": f"Aucune séance à {clock} et aucune correspondance nette dans le contenu"}
 
 
 def _ask_ai(text, subjects):
@@ -151,7 +151,7 @@ def _ask_ai(text, subjects):
     choices = [{"id": s["id"], "name": s["name"]} for s in subjects]
     try:
         r = ask_json("Associe ce contenu à une seule matière uniquement si les indices sont suffisants. Réponds en JSON strict : "
-                     '{"subject_id": entier ou null, "confidence": nombre entre 0 et 1, "reason": "one short sentence in English"}. '
+                     '{"subject_id": entier ou null, "confidence": nombre entre 0 et 1, "reason": "une phrase courte en français"}. '
                      "MATIERES=" + json.dumps(choices, ensure_ascii=False) + "\nCONTENU=" + fit_text(text, 4000, 1000), 600)
         confidence = float(r.get("confidence") or 0)
         if r.get("subject_id") in {s["id"] for s in subjects} and confidence >= 0.6:

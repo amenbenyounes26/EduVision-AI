@@ -60,7 +60,7 @@ def system_status():
 def stop_server():
     """The browser has no window to close the server with. Unfinished processing resumes at the next start."""
     if link.recording["state"] != "idle":
-        return jsonify(error="A recording is in progress. Stop it first."), 409
+        return jsonify(error="Un enregistrement est en cours. Arrêtez-le d’abord."), 409
     threading.Timer(0.5, os._exit, (0,)).start()       # after this answer has been sent
     return jsonify(ok=True)
 
@@ -90,7 +90,7 @@ def make_backup():
 def get_backup(name):
     path = (backup.BACKUPS / name).resolve()
     if path.parent != backup.BACKUPS.resolve() or not path.is_file():
-        raise LookupError("Backup not found")
+        raise LookupError("Sauvegarde introuvable")
     return send_file(path, as_attachment=True, download_name=path.name)
 
 

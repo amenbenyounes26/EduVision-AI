@@ -19,9 +19,9 @@ Rien à installer : deux liens à ouvrir dans le navigateur.
 
 ### 1. Le site web
 
-Ouvrir https://eduvision-ai-delta.vercel.app, cliquer sur **Enter my classroom**, puis se connecter avec un compte ou choisir **Continue as guest**. Chaque compte et chaque invité a son propre espace : cours, documents et réglages y sont enregistrés. L'espace d'un invité est supprimé après 14 jours sans visite.
+Ouvrir https://eduvision-ai-delta.vercel.app, cliquer sur **Entrer dans ma salle**, puis se connecter avec un compte ou choisir **Continuer en invité**. Chaque compte et chaque invité a son propre espace : cours, documents et réglages y sont enregistrés. L'espace d'un invité est supprimé après 14 jours sans visite.
 
-Le site s'ouvre directement sur la **salle 3D connectée** : la salle meublée à gauche, la simulation Wokwi et l'état de chaque appareil à droite. Le bouton **Test** ferme ou rouvre la simulation.
+Le site s'ouvre directement sur la **salle 3D connectée** : la salle meublée à gauche, la simulation Wokwi et l'état de chaque appareil à droite. Le bouton **Tester** ferme ou rouvre la simulation.
 
 ![Salle 3D et simulation Wokwi à l'ouverture](docs/images/studio-3d.jpg)
 
@@ -36,18 +36,18 @@ Le site s'ouvre directement sur la **salle 3D connectée** : la salle meublée �
 7. la lecture d'un tableau ;
 8. le menu du profil.
 
-On peut la passer avec **Skip**, et la relancer à tout moment : menu du profil (en haut à droite), puis **Guided tour**.
+On peut la passer avec **Passer**, et la relancer à tout moment : menu du profil (en haut à droite), puis **Visite guidée**.
 
-- **Overview** : **Record a voice message** enregistre un message vocal avec le micro. Il est transcrit et résumé dans **Lecture Recordings**
-- **My Courses**, **Timetable** et **Documents** : créer des cours, remplir l'emploi du temps, ajouter des fichiers (4 Mo au plus par fichier)
-- **AI Pedagogical Assistant** : poser une question sur un document ajouté. La réponse cite ses sources
-- **Smart Capture** : photographier un tableau avec la caméra de l'ordinateur. L'IA en lit le texte. Les vidéos filmées ici restent dans la page
-- **3D Classroom Studio** : la salle connectée, que l'on peut réaménager. **Test the devices** ouvre la simulation Wokwi à côté de la salle
-- **Settings** : apparence, profil et compte
+- **Vue d'ensemble** : **Enregistrer un message vocal** enregistre un message vocal avec le micro. Il est transcrit et résumé dans **Enregistrements**
+- **Mes cours**, **Emploi du temps** et **Documents** : créer des cours, remplir l'emploi du temps, ajouter des fichiers (4 Mo au plus par fichier)
+- **Assistant pédagogique IA** : poser une question sur un document ajouté. La réponse cite ses sources
+- **Capture intelligente** : photographier un tableau avec la caméra de l'ordinateur. L'IA en lit le texte. Les vidéos filmées ici restent dans la page
+- **Studio de salle 3D** : la salle connectée, que l'on peut réaménager. **Tester les appareils** ouvre la simulation Wokwi à côté de la salle
+- **Paramètres** : apparence, profil et compte
 
 ### 2. La simulation de l'ESP32
 
-Dans la salle 3D (**Test the devices**) ou directement dans le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`. Puis appuyer sur les boutons de la carte :
+Dans la salle 3D (**Tester les appareils**) ou directement dans le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`. Puis appuyer sur les boutons de la carte :
 
 | Bouton dans Wokwi | Résultat dans Wokwi |
 | --- | --- |

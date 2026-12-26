@@ -2,7 +2,7 @@
 import { createStore, device, onEvent } from './core.js';
 
 export const board = createStore({ online: false, recording: false, photo: 0, record: 0, log: [] });
-const NAMES = { photo: ['photo', 'Red button: picture of the board'], record_toggle: ['record', 'Green button: recording on or off'] };
+const NAMES = { photo: ['photo', 'Bouton rouge : photo du tableau'], record_toggle: ['record', 'Bouton vert : enregistrement démarré ou arrêté'] };
 const change = (changes) => board.set((b) => ({ ...b, ...changes }));
 
 export function startBoard() {

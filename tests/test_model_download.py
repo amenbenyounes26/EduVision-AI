@@ -42,7 +42,7 @@ def test_resumes_after_an_interruption(source):
 
 def test_damaged_file_is_refused(source, monkeypatch):
     monkeypatch.setitem(rag.EMBED_FILES, "tokenizer.json", "0" * 64)
-    with pytest.raises(RuntimeError, match="damaged"):
+    with pytest.raises(RuntimeError, match="endommagé"):
         rag._model_file("tokenizer.json")
     assert not list(rag.EMBED_DIR.iterdir())
 

@@ -24,8 +24,8 @@ function App() {
   }, [page, locked]);
   const ready = view.page === page, course = page === 'courses' && id && list.find((c) => c.id === Number(id));
   const title = course ? course.name : PAGES.find((p) => p.id === page).label;
-  useEffect(() => { document.title = home ? 'EduVision AI' : locked ? 'Sign in | EduVision AI' : `${title} | EduVision AI`; }, [title, home, locked]);
-  if (over) return html`<div class="stopped"><${Empty} icon="power" title="EduVision AI is stopped" text="You can close this tab. To start again, double-click Ouvrir_EduVision_AI." /></div>`;
+  useEffect(() => { document.title = home ? 'EduVision AI' : locked ? 'Connexion | EduVision AI' : `${title} | EduVision AI`; }, [title, home, locked]);
+  if (over) return html`<div class="stopped"><${Empty} icon="power" title="EduVision AI est arrêté" text="Vous pouvez fermer cet onglet. Pour redémarrer, double-cliquez sur Ouvrir_EduVision_AI." /></div>`;
   if (locked) return html`<${Login} /><${Layers} />`;
   if (entry) return html`<${Layers} />`;          // signed in: the connected classroom is about to open
   if (home) return html`<${Home} /><${Layers} />`;

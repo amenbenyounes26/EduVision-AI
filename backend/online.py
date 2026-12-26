@@ -74,13 +74,13 @@ def _call(name, **values):
             break
         except requests.RequestException:
             if attempt or name == "edu_save":
-                raise RuntimeError("The online storage is not responding. Try again in a moment.") from None
+                raise RuntimeError("Le stockage en ligne ne répond pas. Réessayez dans un instant.") from None
     if reply.ok:
         return reply.json() if reply.content else None
     if "workspace full" in reply.text:
-        raise ValueError("This online space is full. Delete some documents or recordings first.")
+        raise ValueError("Cet espace en ligne est plein. Supprimez d’abord des documents ou des enregistrements.")
     print(f"online storage: {name} answered {reply.status_code} {reply.text[:200]}")
-    raise RuntimeError("The online storage refused the request. Try again in a moment.")
+    raise RuntimeError("Le stockage en ligne a refusé la requête. Réessayez dans un instant.")
 
 
 class Workspace:
@@ -94,13 +94,13 @@ class Workspace:
             version, path = 0, None
         reply = _call("edu_open", owner=self.owner, known=version, **lock)
         if reply.get("full"):
-            raise RuntimeError("The online version has no room for a new visitor today. Sign in with an account.")
+            raise RuntimeError("La version en ligne ne peut plus accueillir de nouvel invité aujourd’hui. Connectez-vous avec un compte.")
         if reply.get("data"):
             path = self._new_file()
             path.write_bytes(gzip.decompress(base64.b64decode(reply["data"])))
             with _cache_lock:
                 _cache[self.owner] = (reply["version"], path)
-        return reply, path if reply["version"] else DB_PATH         # nothing saved yet: the sample data
+        return reply, path if reply.get("version") else DB_PATH     # nothing saved yet: the sample data
 
     def _new_file(self):
         FOLDER.mkdir(parents=True, exist_ok=True)
@@ -119,7 +119,7 @@ class Workspace:
             if reply["locked"]:
                 break
             if time.monotonic() > limit:
-                raise RuntimeError("Another change is still being saved. Try again in a moment.")
+                raise RuntimeError("Une autre modification est en cours d’enregistrement. Réessayez dans un instant.")
             time.sleep(0.3)
         self.token, self.files = token, reply["files"]
         self.path = self._new_file()                                # a failed request leaves no trace in the shared copy
@@ -155,7 +155,7 @@ class Workspace:
                       drop=[f for f in self.files if f not in used] if changed else [])
         self.token = None
         if not reply["saved"]:
-            raise RuntimeError("This took too long and was not saved. Try again.")
+            raise RuntimeError("L’opération a pris trop de temps et n’a pas été enregistrée. Réessayez.")
         if changed:
             with _cache_lock:
                 _cache[self.owner] = (reply["version"], self.path)
@@ -235,14 +235,14 @@ def restore_file(stored, path):
 def count_ai():
     ws = workspace()
     if ws and not _call("edu_use_ai", owner=ws.owner):
-        raise RuntimeError("Today's AI requests are used up. They start again tomorrow." + (" An account has a larger share." if ws.owner.startswith("guest:") else ""))
+        raise RuntimeError("Les requêtes à l’IA du jour sont épuisées. Elles reprennent demain." + (" Un compte dispose d’un quota plus élevé." if ws.owner.startswith("guest:") else ""))
 
 
 # ---------------------------------------------------------------- sessions
 def _signer():
     secret = os.environ.get("EDUVISION_SECRET")
     if not secret:
-        raise RuntimeError("The online version is not configured yet.")
+        raise RuntimeError("La version en ligne n’est pas encore configurée.")
     return URLSafeTimedSerializer(secret, salt="eduvision-session")
 
 
@@ -271,10 +271,10 @@ def sign_in(email, password):
     who = hashlib.sha256(f"{address}{os.environ.get('EDUVISION_SECRET')}".encode()).hexdigest()[:32]
     found = _call("edu_account", email=str(email or "")[:200], who=who)
     if found["blocked"]:
-        return jsonify(error="Too many attempts. Wait 15 minutes, then try again."), 429
+        return jsonify(error="Trop de tentatives. Attendez 15 minutes, puis réessayez."), 429
     known = found["password_hash"] or generate_password_hash("no account")      # same time with or without an account
     if not check_password_hash(known, str(password or "")[:200]) or not found["password_hash"]:
-        return jsonify(error="The email or the password is not correct."), 401
+        return jsonify(error="L’e-mail ou le mot de passe est incorrect."), 401
     return _signed_in({"owner": f"account:{found['email']}", "name": found["name"], "email": found["email"]})
 
 
@@ -298,18 +298,18 @@ def guard():
     if path == "/" or path.startswith("/assets/"):
         return None
     if not path.startswith("/api/v2/"):
-        return jsonify(error="Not available online"), 403
+        return jsonify(error="Indisponible en ligne"), 403
     name, change = path.removeprefix("/api/v2/"), request.method not in ("GET", "HEAD")
     origin = request.headers.get("Origin")
     if change and (origin and origin.split("://")[-1] != request.host or request.headers.get("Sec-Fetch-Site") == "cross-site"):
-        return jsonify(error="Cross-site request refused"), 403
+        return jsonify(error="Requête d’un autre site refusée"), 403
     if name in OPEN:
         return None
     if name.startswith(CLOSED):
-        return jsonify(error="This part needs EduVision AI installed on a computer."), 403
+        return jsonify(error="Cette partie nécessite EduVision AI installé sur un ordinateur."), 403
     user = session()
     if not user:
-        return jsonify(error="Sign in first", code="signin"), 401
+        return jsonify(error="Connectez-vous d’abord", code="signin"), 401
     ws = g.workspace = Workspace(user["owner"])
     try:
         ws.begin() if change else ws.read()

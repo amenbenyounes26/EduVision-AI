@@ -3,19 +3,19 @@
 import * as THREE from 'three';
 
 export const TYPES = {
-  table: { label: 'Student table', icon: 'table-2', size: 1.3 },
-  chair: { label: 'Chair', icon: 'armchair', size: 0.9 },
-  teacher_desk: { label: 'Teacher desk', icon: 'lamp-desk', size: 1.6 },
-  whiteboard: { label: 'Whiteboard', icon: 'presentation', size: 3, y: 0.9 },
-  camera: { label: 'Camera', icon: 'cctv', size: 0.22, y: 2.2 },
-  furniture: { label: 'Cabinet', icon: 'archive', size: 1.8 },
-  door: { label: 'Door', icon: 'door-closed', size: 2.1 },
-  window: { label: 'Window', icon: 'app-window', size: 1.5, y: 1 },
-  esp32: { label: 'ESP32 board', icon: 'cpu', size: 0.22, y: 0.75 },
-  microphone: { label: 'Microphone', icon: 'mic', size: 0.16, y: 0.75 },
-  push_button: { label: 'Push button', icon: 'circle-dot', size: 0.12, y: 0.75 },
-  led: { label: 'LED light', icon: 'lightbulb', size: 0.12, y: 0.75 },
-  other: { label: 'Other object', icon: 'box', size: 1 },
+  table: { label: 'Table d’élève', icon: 'table-2', size: 1.3 },
+  chair: { label: 'Chaise', icon: 'armchair', size: 0.9 },
+  teacher_desk: { label: 'Bureau de l’enseignant', icon: 'lamp-desk', size: 1.6 },
+  whiteboard: { label: 'Tableau', icon: 'presentation', size: 3, y: 0.9 },
+  camera: { label: 'Caméra', icon: 'cctv', size: 0.22, y: 2.2 },
+  furniture: { label: 'Armoire', icon: 'archive', size: 1.8 },
+  door: { label: 'Porte', icon: 'door-closed', size: 2.1 },
+  window: { label: 'Fenêtre', icon: 'app-window', size: 1.5, y: 1 },
+  esp32: { label: 'Carte ESP32', icon: 'cpu', size: 0.22, y: 0.75 },
+  microphone: { label: 'Micro', icon: 'mic', size: 0.16, y: 0.75 },
+  push_button: { label: 'Bouton poussoir', icon: 'circle-dot', size: 0.12, y: 0.75 },
+  led: { label: 'LED', icon: 'lightbulb', size: 0.12, y: 0.75 },
+  other: { label: 'Autre objet', icon: 'box', size: 1 },
 };
 export const DEFAULT_CAMERA = { fov: 45, aspect: 16 / 9, range: 8, width: 1280 };
 export const uid = () => Math.random().toString(36).slice(2, 10);
@@ -26,23 +26,23 @@ export function newObject(type, extra = {}) {
 /** The devices of the Wokwi project (hardware/wokwi/sketch.ino), in a row around `at`. */
 export function newKit([x, y, z], turn = 0) {
   const add = (type, name, dx, dz, pins, color) => newObject(type, { name, pins, ...(color && { color }), position: [x + dx * Math.cos(turn), y, z + dz], rotation: [0, turn, 0] });
-  return [add('esp32', 'ESP32 board', 0, 0, 'WiFi and MQTT'), add('microphone', 'INMP441 microphone', 0.24, 0, 'SCK 14, WS 15, SD 32'),
-    add('push_button', 'Green button', -0.2, 0.05, 'GPIO 4', 'green'), add('push_button', 'Red button', -0.34, 0.05, 'GPIO 16', 'red'),
-    add('led', 'Red LED', -0.2, -0.09, 'GPIO 17, 220 ohm', 'red'), add('led', 'Blue LED', -0.34, -0.09, 'GPIO 2, 220 ohm', 'blue')];
+  return [add('esp32', 'Carte ESP32', 0, 0, 'Wi-Fi et MQTT'), add('microphone', 'Micro INMP441', 0.24, 0, 'SCK 14, WS 15, SD 32'),
+    add('push_button', 'Bouton vert', -0.2, 0.05, 'GPIO 4', 'green'), add('push_button', 'Bouton rouge', -0.34, 0.05, 'GPIO 16', 'red'),
+    add('led', 'LED rouge', -0.2, -0.09, 'GPIO 17, 220 ohm', 'red'), add('led', 'LED bleue', -0.34, -0.09, 'GPIO 2, 220 ohm', 'blue')];
 }
 /** Empty room, or a furnished one the user can rearrange. */
 export function newScene(kind) {
   const scene = { room: { width: 8, depth: 9, height: 3, walls: true, light: 1 }, objects: [] };
   if (kind === 'empty') return scene;
   const add = (type, name, position, turn = 0, extra) => scene.objects.push(newObject(type, { name, position, rotation: [0, turn, 0], ...extra }));
-  add('whiteboard', 'Whiteboard', [0, 0.9, -4.44]);
-  add('teacher_desk', 'Teacher desk', [2.3, 0, -3]);
-  add('chair', 'Teacher chair', [2.3, 0, -3.7]);
+  add('whiteboard', 'Tableau', [0, 0.9, -4.44]);
+  add('teacher_desk', 'Bureau de l’enseignant', [2.3, 0, -3]);
+  add('chair', 'Chaise de l’enseignant', [2.3, 0, -3.7]);
   let n = 1;
-  for (const z of [-1, 0.8, 2.6]) for (const x of [-2.4, 0, 2.4]) { add('table', `Table ${n}`, [x, 0, z]); add('chair', `Chair ${n}`, [x, 0, z + 0.62], Math.PI); n += 1; }
-  add('camera', 'Board camera', [0, 2.4, -0.6], Math.PI, { rotation: [-0.24, Math.PI, 0] });
-  add('door', 'Door', [-3.96, 0, 3.4], Math.PI / 2);
-  for (const z of [-2, 0.8]) add('window', 'Window', [3.96, 1, z], -Math.PI / 2);
+  for (const z of [-1, 0.8, 2.6]) for (const x of [-2.4, 0, 2.4]) { add('table', `Table ${n}`, [x, 0, z]); add('chair', `Chaise ${n}`, [x, 0, z + 0.62], Math.PI); n += 1; }
+  add('camera', 'Caméra du tableau', [0, 2.4, -0.6], Math.PI, { rotation: [-0.24, Math.PI, 0] });
+  add('door', 'Porte', [-3.96, 0, 3.4], Math.PI / 2);
+  for (const z of [-2, 0.8]) add('window', 'Fenêtre', [3.96, 1, z], -Math.PI / 2);
   return scene;
 }
 

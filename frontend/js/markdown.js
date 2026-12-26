@@ -23,7 +23,7 @@ function toHtml(source, cited) {
   renderer.code = ({ text: code, lang }) => {
     const known = lang && hljs.getLanguage(lang.split(/\s/)[0]);
     const body = known ? hljs.highlight(code, { language: lang.split(/\s/)[0] }).value : escape(code);
-    return `<div class="code"><div class="code-head"><span>${escape(lang || 'text')}</span><button type="button" data-copy>Copy</button></div><pre><code>${body}</code></pre></div>`;
+    return `<div class="code"><div class="code-head"><span>${escape(lang || 'texte')}</span><button type="button" data-copy>Copier</button></div><pre><code>${body}</code></pre></div>`;
   };
   renderer.table = function table(token) { return `<div class="table-wrap">${marked.Renderer.prototype.table.call(this, token)}</div>`; };
   renderer.html = ({ text: raw }) => escape(raw);

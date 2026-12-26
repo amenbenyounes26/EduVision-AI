@@ -16,11 +16,11 @@ def relative(path):
 def absolute(stored):
     path = (DATA_DIR / str(stored)).resolve()
     if not path.is_relative_to(DATA_DIR / "storage"):
-        raise FileNotFoundError("File outside the storage folder")
+        raise FileNotFoundError("Fichier hors du dossier de stockage")
     if not path.is_file():
         online.restore_file(stored, path)
     if not path.is_file():
-        raise FileNotFoundError(f"File missing: {Path(str(stored)).name}")
+        raise FileNotFoundError(f"Fichier absent : {Path(str(stored)).name}")
     return path
 
 
@@ -35,13 +35,13 @@ def save_upload(upload, folder, allowed, max_mb):
     name = Path(upload.filename or "").name
     ext = Path(name).suffix.lower()
     if ext not in allowed:
-        raise ValueError(f"{ext or 'This file type'} is not supported. Accepted: {', '.join(sorted(allowed))}")
+        raise ValueError(f"Format {ext or 'inconnu'} non pris en charge. Formats acceptés : {', '.join(sorted(allowed))}")
     path = unique(folder, name)
     upload.save(path)
     size = path.stat().st_size
     if size == 0 or size > max_mb * 1024 * 1024:
         path.unlink()
-        raise ValueError("The file is empty" if size == 0 else f"The file is larger than {max_mb} MB (see Settings, Storage)")
+        raise ValueError("Le fichier est vide" if size == 0 else f"Le fichier dépasse {max_mb} Mo (voir Paramètres, Stockage)")
     return path
 
 

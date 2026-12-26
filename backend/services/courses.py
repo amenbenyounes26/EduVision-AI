@@ -11,9 +11,9 @@ FIELDS = {"name": 120, "color": 7, "teacher": 120, "room": 80, "group_name": 80,
 def _clean(data):
     fields = {k: (str(data[k]).strip()[:n] if data[k] is not None else None) for k, n in FIELDS.items() if k in data}
     if "name" in fields and not fields["name"]:
-        raise ValueError("The course needs a name")
+        raise ValueError("Le cours doit avoir un nom")
     if fields.get("color") and not re.fullmatch(r"#[0-9a-fA-F]{6}", fields["color"]):
-        raise ValueError("Invalid colour")
+        raise ValueError("Couleur invalide")
     return fields
 
 
@@ -36,7 +36,7 @@ def listing():
 def get(cid):
     course = next((x for x in listing() if x["id"] == cid), None)
     if not course:
-        raise LookupError("Course not found")
+        raise LookupError("Cours introuvable")
     return course
 
 
@@ -59,7 +59,7 @@ def create(data):
     with db() as c:
         fields["period_id"] = active_period(c)
         if find(c, fields["name"], fields["period_id"]):
-            raise ValueError("A course with this name already exists")
+            raise ValueError("Un cours porte déjà ce nom")
         cid = insert(c, fields)
     events.publish("courses", id=cid)
     return get(cid)
@@ -70,7 +70,7 @@ def update(cid, data):
     if fields:
         with db() as c:
             if "name" in fields and find(c, fields["name"], course["period_id"], cid):
-                raise ValueError("A course with this name already exists")
+                raise ValueError("Un cours porte déjà ce nom")
             c.execute(f"UPDATE subjects SET {','.join(k + '=?' for k in fields)},updated_at=? WHERE id=?", (*fields.values(), now_iso(), cid))
         events.publish("courses", id=cid)
     return get(cid)

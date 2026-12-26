@@ -25,7 +25,7 @@ HEADERS = {"subject": "subject matiere cours course module title summary", "week
 def _time(value):
     match = re.fullmatch(r"\s*(\d{1,2})\s*(?:[:hH.]\s*(\d{2})?)?(?::\d{2})?\s*", str(value or ""))
     if not match or int(match[1]) > 23 or int(match[2] or 0) > 59:
-        raise ValueError(f"Invalid time: {value or 'empty'}")
+        raise ValueError(f"Heure invalide : {value or 'vide'}")
     return f"{int(match[1]):02d}:{int(match[2] or 0):02d}"
 
 
@@ -33,19 +33,19 @@ def _date(value):
     try:
         return date.fromisoformat(str(value)).isoformat()
     except ValueError:
-        raise ValueError("Invalid date") from None
+        raise ValueError("Date invalide") from None
 
 
 def _slot(data):
     start, end = _time(data.get("start_time")), _time(data.get("end_time"))
     if end <= start:
-        raise ValueError("The class must end after it starts")
+        raise ValueError("La séance doit finir après son début")
     try:
         weekday = int(data.get("weekday"))
     except (TypeError, ValueError):
-        raise ValueError("Choose a day") from None
+        raise ValueError("Choisissez un jour") from None
     if weekday not in range(7):
-        raise ValueError("Choose a day")
+        raise ValueError("Choisissez un jour")
     text = lambda k: (str(data.get(k) or "").strip()[:200] or None)
     return {"weekday": weekday, "start_time": start, "end_time": end, "room": text("room"), "teacher": text("teacher"),
             "group_name": text("group_name"), "notes": text("notes")}
@@ -63,13 +63,13 @@ def save(data, entry_id=None):
     with db() as c:
         course = c.execute("SELECT id,period_id FROM subjects WHERE id=?", (data.get("subject_id"),)).fetchone()
         if not course:
-            raise ValueError("Choose a course")
+            raise ValueError("Choisissez un cours")
         fields = {**slot, "subject_id": course["id"], "period_id": course["period_id"]}
         if entry_id is None:
             fields["created_at"] = now_iso()
             entry_id = c.execute(f"INSERT INTO timetable_entries({','.join(fields)}) VALUES ({','.join('?' * len(fields))})", tuple(fields.values())).lastrowid
         elif not c.execute(f"UPDATE timetable_entries SET {','.join(k + '=?' for k in fields)} WHERE id=?", (*fields.values(), entry_id)).rowcount:
-            raise LookupError("This class no longer exists")
+            raise LookupError("Cette séance n’existe plus")
         clash = overlaps(c, slot, entry_id)
     events.publish("timetable")
     return {"id": entry_id, "overlaps": clash}
@@ -78,7 +78,7 @@ def save(data, entry_id=None):
 def delete(entry_id):
     with db() as c:
         if not c.execute("DELETE FROM timetable_entries WHERE id=?", (entry_id,)).rowcount:
-            raise LookupError("This class no longer exists")
+            raise LookupError("Cette séance n’existe plus")
     events.publish("timetable")
 
 
@@ -86,19 +86,19 @@ def change_once(entry_id, data):
     """Cancels or moves the class of one date only."""
     day, kind = _date(data.get("date")), data.get("kind")
     if kind not in ("cancelled", "moved"):
-        raise ValueError("Unknown change")
+        raise ValueError("Modification inconnue")
     fields = {"new_date": None, "start_time": None, "end_time": None, "room": None}
     if kind == "moved":
         fields = {"new_date": _date(data.get("new_date") or day), "start_time": _time(data.get("start_time")), "end_time": _time(data.get("end_time")),
                   "room": str(data.get("room") or "").strip()[:200] or None}
         if fields["end_time"] <= fields["start_time"]:
-            raise ValueError("The class must end after it starts")
+            raise ValueError("La séance doit finir après son début")
     with db() as c:
         entry = c.execute("SELECT weekday FROM timetable_entries WHERE id=?", (entry_id,)).fetchone()
         if not entry:
-            raise LookupError("This class no longer exists")
+            raise LookupError("Cette séance n’existe plus")
         if date.fromisoformat(day).weekday() != entry["weekday"]:
-            raise ValueError("This class does not take place on that date")
+            raise ValueError("Cette séance n’a pas lieu à cette date")
         c.execute("""INSERT INTO timetable_exceptions(entry_id,date,kind,new_date,start_time,end_time,room,created_at) VALUES (?,?,?,?,?,?,?,?)
                      ON CONFLICT(entry_id,date) DO UPDATE SET kind=excluded.kind,new_date=excluded.new_date,start_time=excluded.start_time,
                      end_time=excluded.end_time,room=excluded.room""", (entry_id, day, kind, *fields.values(), now_iso()))
@@ -108,7 +108,7 @@ def change_once(entry_id, data):
 def restore(exception_id):
     with db() as c:
         if not c.execute("DELETE FROM timetable_exceptions WHERE id=?", (exception_id,)).rowcount:
-            raise LookupError("This change no longer exists")
+            raise LookupError("Cette modification n’existe plus")
     events.publish("timetable")
 
 
@@ -133,7 +133,7 @@ def parse_csv(text):
         dialect = csv.excel
     rows = [r for r in csv.reader(io.StringIO(text), dialect) if any(x.strip() for x in r)]
     if not rows:
-        raise ValueError("The file is empty")
+        raise ValueError("Le fichier est vide")
     columns = {}
     for i, name in enumerate(rows[0]):
         for field, words in HEADERS.items():
@@ -141,7 +141,7 @@ def parse_csv(text):
                 columns[field] = i
     missing = [x for x in ("subject", "weekday", "start_time", "end_time") if x not in columns]
     if missing:
-        raise ValueError("Missing columns: " + ", ".join(missing) + ". Expected: subject, day, start, end, and optionally room, teacher, group.")
+        raise ValueError("Colonnes absentes : " + ", ".join(missing) + ". Colonnes attendues : matière, jour, début, fin, et si possible salle, professeur, groupe.")
     return [{f: (r[i].strip() if i < len(r) else "") for f, i in columns.items()} for r in rows[1:]]
 
 
@@ -245,7 +245,7 @@ def read_file(upload, max_mb):
             rows, uncertain = found.get("entries", []), [str(u)[:200] for u in found.get("uncertain", [])]
         entries = normalise(rows)
         if not entries:
-            raise ValueError("No class was found in this file")
+            raise ValueError("Aucune séance trouvée dans ce fichier")
     except Exception:
         path.unlink(missing_ok=True)
         raise
@@ -261,18 +261,18 @@ def confirm(import_id, entries, replace=False):
     for i, x in enumerate(entries or []):
         name = str(x.get("subject") or "").strip()[:120]
         if not name:
-            raise ValueError(f"Row {i + 1}: the course name is missing")
+            raise ValueError(f"Ligne {i + 1} : le nom du cours est absent")
         try:
             slots.append((name, _slot({**x, "group_name": x.get("group")})))
         except ValueError as exc:
-            raise ValueError(f"Row {i + 1} ({name}): {exc}") from None
+            raise ValueError(f"Ligne {i + 1} ({name}) : {exc}") from None
     if not slots:
-        raise ValueError("There is no class to add")
+        raise ValueError("Il n’y a aucune séance à ajouter")
     added = 0
     with db() as c:
         row = c.execute("SELECT * FROM timetable_imports WHERE id=?", (import_id,)).fetchone()
         if not row:
-            raise LookupError("Import not found")
+            raise LookupError("Import introuvable")
         period = row["period_id"]
         if replace:
             c.execute("DELETE FROM timetable_entries WHERE period_id IS ?", (period,))
@@ -286,7 +286,7 @@ def confirm(import_id, entries, replace=False):
             c.execute(f"INSERT INTO timetable_entries({','.join(fields)}) VALUES ({','.join('?' * len(fields))})", tuple(fields.values()))
             added += 1
         c.execute("UPDATE timetable_imports SET status='confirmed' WHERE id=?", (import_id,))
-    create_alert("success", "Timetable imported", f"{added} class(es) added.", f"timetable:{import_id}")
+    create_alert("success", "Emploi du temps importé", f"{added} séance(s) ajoutée(s).", f"timetable:{import_id}")
     for kind in ("timetable", "courses", "alert"):
         events.publish(kind)
     return added
@@ -308,7 +308,7 @@ def remind(now=None):
             if c.execute("SELECT 1 FROM alerts WHERE related_id=?", (key,)).fetchone():
                 continue
         room = f", {x['room']}" if x["room"] else ""
-        create_alert("reminder", f"{x['subject_name']} {'starts now' if delta == 0 else f'in {delta} min'}", f"{x['start_time']} to {x['end_time']}{room}", key)
+        create_alert("reminder", f"{x['subject_name']} {'commence maintenant' if delta == 0 else f'dans {delta} min'}", f"{x['start_time']} à {x['end_time']}{room}", key)
         created += 1
     if created:
         events.publish("alert")

@@ -1,7 +1,7 @@
 [
  {
   "id": "desk-fixed-120",
-  "name": "Desk, 1.2 m",
+  "name": "Bureau, 1,2 m",
   "category": "table",
   "is_default": true,
   "w": 1.2,
@@ -13,7 +13,7 @@
  },
  {
   "id": "meet-classroom-row",
-  "name": "Classroom table with 2 chairs",
+  "name": "Table de classe avec 2 chaises",
   "category": "table",
   "is_default": false,
   "w": 1.4,
@@ -25,7 +25,7 @@
  },
  {
   "id": "desk-fixed-140",
-  "name": "Desk, 1.4 m",
+  "name": "Bureau, 1,4 m",
   "category": "table",
   "is_default": false,
   "w": 1.4,
@@ -37,7 +37,7 @@
  },
  {
   "id": "desk-library-6",
-  "name": "Library table for 6 with task lights",
+  "name": "Table de bibliothèque pour 6 avec lampes",
   "category": "table",
   "is_default": false,
   "w": 2.4,
@@ -49,7 +49,7 @@
  },
  {
   "id": "seat-school",
-  "name": "Wooden school chair",
+  "name": "Chaise d’école en bois",
   "category": "chair",
   "is_default": true,
   "w": 0.4,
@@ -61,7 +61,7 @@
  },
  {
   "id": "seat-nesting-tablet",
-  "name": "Training chair with tablet arm",
+  "name": "Chaise de formation avec tablette",
   "category": "chair",
   "is_default": false,
   "w": 0.68,
@@ -73,7 +73,7 @@
  },
  {
   "id": "seat-task-armless",
-  "name": "Task chair, armless",
+  "name": "Chaise de bureau sans accoudoirs",
   "category": "chair",
   "is_default": false,
   "w": 0.6,
@@ -85,7 +85,7 @@
  },
  {
   "id": "seat-task-mesh-high",
-  "name": "Mesh task chair, high back",
+  "name": "Chaise de bureau en maille, dossier haut",
   "category": "chair",
   "is_default": false,
   "w": 0.68,
@@ -97,7 +97,7 @@
  },
  {
   "id": "desk-fixed-160",
-  "name": "Desk, 1.6 m",
+  "name": "Bureau, 1,6 m",
   "category": "teacher_desk",
   "is_default": true,
   "w": 1.6,
@@ -109,7 +109,7 @@
  },
  {
   "id": "desk-l-right",
-  "name": "L-shaped desk, right return",
+  "name": "Bureau en L, retour à droite",
   "category": "teacher_desk",
   "is_default": false,
   "w": 1.6,
@@ -121,7 +121,7 @@
  },
  {
   "id": "desk-executive",
-  "name": "Executive desk with return",
+  "name": "Bureau de direction avec retour",
   "category": "teacher_desk",
   "is_default": false,
   "w": 2,
@@ -133,7 +133,7 @@
  },
  {
   "id": "meet-lectern",
-  "name": "Lectern",
+  "name": "Pupitre",
   "category": "teacher_desk",
   "is_default": false,
   "w": 0.62,
@@ -145,7 +145,7 @@
  },
  {
   "id": "meet-whiteboard-wall-240",
-  "name": "Whiteboard, wall 2.4 m",
+  "name": "Tableau blanc mural, 2,4 m",
   "category": "whiteboard",
   "is_default": true,
   "w": 2.4,
@@ -157,7 +157,7 @@
  },
  {
   "id": "meet-whiteboard-wall-120",
-  "name": "Whiteboard, wall 1.2 m",
+  "name": "Tableau blanc mural, 1,2 m",
   "category": "whiteboard",
   "is_default": false,
   "w": 1.2,
@@ -169,7 +169,7 @@
  },
  {
   "id": "whiteboard-mobile",
-  "name": "Whiteboard on wheels",
+  "name": "Tableau blanc sur roulettes",
   "category": "whiteboard",
   "is_default": false,
   "w": 1.9,
@@ -181,7 +181,7 @@
  },
  {
   "id": "meet-glassboard-wall",
-  "name": "Glass board, wall 1.8 m",
+  "name": "Tableau en verre mural, 1,8 m",
   "category": "whiteboard",
   "is_default": false,
   "w": 1.8,
@@ -193,7 +193,7 @@
  },
  {
   "id": "decor-chalkboard",
-  "name": "Chalkboard",
+  "name": "Tableau noir",
   "category": "whiteboard",
   "is_default": false,
   "w": 1.5,
@@ -205,7 +205,7 @@
  },
  {
   "id": "meet-projection-screen",
-  "name": "Projection screen, pull-down",
+  "name": "Écran de projection déroulant",
   "category": "whiteboard",
   "is_default": false,
   "w": 2.42,
@@ -217,7 +217,7 @@
  },
  {
   "id": "tech-security-camera",
-  "name": "Security camera",
+  "name": "Caméra de surveillance",
   "category": "camera",
   "is_default": true,
   "w": 0.12,
@@ -229,7 +229,7 @@
  },
  {
   "id": "tech-ptz-camera-tripod",
-  "name": "PTZ camera on tripod",
+  "name": "Caméra PTZ sur trépied",
   "category": "camera",
   "is_default": false,
   "w": 0.7,
@@ -241,7 +241,7 @@
  },
  {
   "id": "store-cabinet-supply",
-  "name": "Supply cabinet, tall",
+  "name": "Armoire de rangement haute",
   "category": "furniture",
   "is_default": true,
   "w": 0.92,
@@ -253,7 +253,7 @@
  },
  {
   "id": "bookcase-open",
-  "name": "Open bookcase",
+  "name": "Bibliothèque ouverte",
   "category": "furniture",
   "is_default": false,
   "w": 1,
@@ -265,7 +265,7 @@
  },
  {
   "id": "store-bookcase-low",
-  "name": "Low bookcase",
+  "name": "Bibliothèque basse",
   "category": "furniture",
   "is_default": false,
   "w": 1.2,
@@ -277,7 +277,7 @@
  },
  {
   "id": "store-cube-3x3",
-  "name": "Cube shelving, 3 x 3",
+  "name": "Étagère à cases, 3 x 3",
   "category": "furniture",
   "is_default": false,
   "w": 1.11,
@@ -289,7 +289,7 @@
  },
  {
   "id": "store-library-run",
-  "name": "Library shelving, double-sided",
+  "name": "Rayonnage de bibliothèque double face",
   "category": "furniture",
   "is_default": false,
   "w": 2.76,
@@ -301,7 +301,7 @@
  },
  {
   "id": "lockers-12",
-  "name": "Lockers, 12 doors",
+  "name": "Casiers, 12 portes",
   "category": "furniture",
   "is_default": false,
   "w": 1.2,
@@ -313,7 +313,7 @@
  },
  {
   "id": "store-file-vertical-4",
-  "name": "Filing cabinet, 4 drawer",
+  "name": "Classeur à 4 tiroirs",
   "category": "furniture",
   "is_default": false,
   "w": 0.46,
@@ -325,7 +325,7 @@
  },
  {
   "id": "store-coat-hooks-wall",
-  "name": "Wall coat hooks",
+  "name": "Patères murales",
   "category": "furniture",
   "is_default": false,
   "w": 1.04,
@@ -337,7 +337,7 @@
  },
  {
   "id": "meet-projector-ceiling",
-  "name": "Ceiling projector",
+  "name": "Projecteur de plafond",
   "category": "other",
   "is_default": false,
   "w": 0.42,
@@ -349,7 +349,7 @@
  },
  {
   "id": "tech-tv-wall-65",
-  "name": "Wall display, 65 in",
+  "name": "Écran mural, 65 pouces",
   "category": "other",
   "is_default": false,
   "w": 1.463,
@@ -361,7 +361,7 @@
  },
  {
   "id": "tv-cart-65",
-  "name": "Display on cart, 65 in",
+  "name": "Écran sur chariot, 65 pouces",
   "category": "other",
   "is_default": false,
   "w": 1.5,
@@ -373,7 +373,7 @@
  },
  {
   "id": "laptop",
-  "name": "Laptop",
+  "name": "Ordinateur portable",
   "category": "other",
   "is_default": false,
   "w": 0.32,
@@ -385,7 +385,7 @@
  },
  {
   "id": "monitor-24",
-  "name": "Monitor, 24 in",
+  "name": "Moniteur, 24 pouces",
   "category": "other",
   "is_default": false,
   "w": 0.56,
@@ -397,7 +397,7 @@
  },
  {
   "id": "tech-printer-laser",
-  "name": "Laser printer, desktop",
+  "name": "Imprimante laser de bureau",
   "category": "other",
   "is_default": false,
   "w": 0.4,
@@ -421,7 +421,7 @@
  },
  {
   "id": "plant-snake",
-  "name": "Snake plant",
+  "name": "Sansevieria",
   "category": "other",
   "is_default": false,
   "w": 0.45,
@@ -433,7 +433,7 @@
  },
  {
   "id": "plant-ficus-tree",
-  "name": "Ficus tree, braided trunk",
+  "name": "Ficus à tronc tressé",
   "category": "other",
   "is_default": false,
   "w": 1.3,
@@ -445,7 +445,7 @@
  },
  {
   "id": "decor-clock-wall",
-  "name": "Wall clock",
+  "name": "Horloge murale",
   "category": "other",
   "is_default": false,
   "w": 0.4,
@@ -457,7 +457,7 @@
  },
  {
   "id": "decor-curtains-pair",
-  "name": "Curtain panels, pair",
+  "name": "Rideaux, la paire",
   "category": "other",
   "is_default": false,
   "w": 2.2,
@@ -469,7 +469,7 @@
  },
  {
   "id": "meet-pinboard-cork",
-  "name": "Cork pin board",
+  "name": "Panneau de liège",
   "category": "other",
   "is_default": false,
   "w": 1.2,
@@ -481,7 +481,7 @@
  },
  {
   "id": "fix-radiator",
-  "name": "Radiator",
+  "name": "Radiateur",
   "category": "other",
   "is_default": false,
   "w": 1,
@@ -493,7 +493,7 @@
  },
  {
   "id": "store-extinguisher-wall",
-  "name": "Fire extinguisher, wall bracket",
+  "name": "Extincteur avec support mural",
   "category": "other",
   "is_default": false,
   "w": 0.3,
@@ -505,7 +505,7 @@
  },
  {
   "id": "store-first-aid-wall",
-  "name": "First-aid cabinet",
+  "name": "Armoire à pharmacie",
   "category": "other",
   "is_default": false,
   "w": 0.4,
@@ -517,7 +517,7 @@
  },
  {
   "id": "acc-wastebasket",
-  "name": "Wastebasket",
+  "name": "Corbeille",
   "category": "other",
   "is_default": false,
   "w": 0.29,
@@ -529,7 +529,7 @@
  },
  {
   "id": "acc-desk-globe",
-  "name": "Desk globe",
+  "name": "Globe de bureau",
   "category": "other",
   "is_default": false,
   "w": 0.18,
@@ -541,7 +541,7 @@
  },
  {
   "id": "decor-globe-stand",
-  "name": "Globe on floor stand",
+  "name": "Globe sur pied",
   "category": "other",
   "is_default": false,
   "w": 0.5,
@@ -553,7 +553,7 @@
  },
  {
   "id": "acc-book-pile",
-  "name": "Pile of books",
+  "name": "Pile de livres",
   "category": "other",
   "is_default": false,
   "w": 0.27,
@@ -565,7 +565,7 @@
  },
  {
   "id": "wall-door",
-  "name": "Door",
+  "name": "Porte",
   "category": "door",
   "is_default": true,
   "w": 0.92,
@@ -577,7 +577,7 @@
  },
  {
   "id": "wall-door-double",
-  "name": "Double door",
+  "name": "Double porte",
   "category": "door",
   "is_default": false,
   "w": 1.8,
@@ -589,7 +589,7 @@
  },
  {
   "id": "wall-door-glass",
-  "name": "Glass door",
+  "name": "Porte vitrée",
   "category": "door",
   "is_default": false,
   "w": 0.95,
@@ -601,7 +601,7 @@
  },
  {
   "id": "wall-window",
-  "name": "Window",
+  "name": "Fenêtre",
   "category": "window",
   "is_default": true,
   "w": 1.6,
@@ -613,7 +613,7 @@
  },
  {
   "id": "wall-window-tall",
-  "name": "Tall window",
+  "name": "Fenêtre haute",
   "category": "window",
   "is_default": false,
   "w": 2.2,

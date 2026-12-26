@@ -5,15 +5,15 @@ import { camera, takePicture } from './camera.js';
 import { startTour } from './tour.js';
 
 export const PAGES = [
-  { id: 'overview', label: 'Overview', icon: 'layout-grid' },
-  { id: 'courses', label: 'My Courses', icon: 'library' },
-  { id: 'capture', label: 'Smart Capture', icon: 'scan-text' },
-  { id: 'timetable', label: 'Timetable', icon: 'calendar-days' },
-  { id: 'recordings', label: 'Lecture Recordings', icon: 'audio-lines' },
-  { id: 'assistant', label: 'AI Pedagogical Assistant', icon: 'message-circle-more' },
-  { id: 'studio', label: '3D Classroom Studio', icon: 'box' },
+  { id: 'overview', label: 'Vue d’ensemble', icon: 'layout-grid' },
+  { id: 'courses', label: 'Mes cours', icon: 'library' },
+  { id: 'capture', label: 'Capture intelligente', icon: 'scan-text' },
+  { id: 'timetable', label: 'Emploi du temps', icon: 'calendar-days' },
+  { id: 'recordings', label: 'Enregistrements', icon: 'audio-lines' },
+  { id: 'assistant', label: 'Assistant pédagogique IA', icon: 'message-circle-more' },
+  { id: 'studio', label: 'Studio de salle 3D', icon: 'box' },
   { id: 'documents', label: 'Documents', icon: 'folder' },
-  { id: 'settings', label: 'Settings', icon: 'settings-2' },
+  { id: 'settings', label: 'Paramètres', icon: 'settings-2' },
 ];
 /** Order chosen by the user; pages added later appear at the end. */
 export function orderedPages(s) {
@@ -44,25 +44,25 @@ function Sidebar({ page }) {
     save({ 'appearance.sidebar_order': ids });
   };
   const customise = (e, p) => openMenu(e, [
-    p && !['overview', 'settings'].includes(p.id) && { label: `Hide ${p.label}`, icon: 'eye-off', run: () => save({ 'appearance.sidebar_hidden': [...hidden, p.id] }) },
-    ...pages.filter((x) => hidden.includes(x.id)).map((x) => ({ label: `Show ${x.label}`, icon: 'eye', run: () => save({ 'appearance.sidebar_hidden': hidden.filter((h) => h !== x.id) }) })),
-    { label: 'Default order', icon: 'rotate-ccw', run: () => save({ 'appearance.sidebar_order': [], 'appearance.sidebar_hidden': [] }) },
+    p && !['overview', 'settings'].includes(p.id) && { label: `Masquer ${p.label}`, icon: 'eye-off', run: () => save({ 'appearance.sidebar_hidden': [...hidden, p.id] }) },
+    ...pages.filter((x) => hidden.includes(x.id)).map((x) => ({ label: `Afficher ${x.label}`, icon: 'eye', run: () => save({ 'appearance.sidebar_hidden': hidden.filter((h) => h !== x.id) }) })),
+    { label: 'Ordre par défaut', icon: 'rotate-ccw', run: () => save({ 'appearance.sidebar_order': [], 'appearance.sidebar_hidden': [] }) },
   ]);
   return html`<aside class="sidebar glass" onContextMenu=${(e) => customise(e)}>
-    <a class="brand" href="#/" aria-label="EduVision AI, opening page"><img src="/assets/icon.svg" alt="" /><span class="label">EduVision <b>AI</b></span></a>
-    <nav class="nav" aria-label="Main">${pages.filter((p) => !hidden.includes(p.id)).map((p) => html`<a key=${p.id} href=${'#/' + p.id} draggable="true"
+    <a class="brand" href="#/" aria-label="EduVision AI, page d’accueil"><img src="/assets/icon.svg" alt="" /><span class="label">EduVision <b>AI</b></span></a>
+    <nav class="nav" aria-label="Navigation principale">${pages.filter((p) => !hidden.includes(p.id)).map((p) => html`<a key=${p.id} href=${'#/' + p.id} draggable="true"
       class=${cx(p.id === page && 'on', over === p.id && 'drop')} aria-current=${p.id === page ? 'page' : undefined} aria-label=${p.label}
       data-tip=${collapsed || innerWidth < 1080 ? p.label : null} data-tip-side="right" onContextMenu=${(e) => customise(e, p)}
       onDragStart=${(e) => { dragged.current = p.id; e.dataTransfer.effectAllowed = 'move'; }} onDragEnd=${() => { dragged.current = null; setOver(null); }}
       onDragOver=${(e) => { if (dragged.current) { e.preventDefault(); setOver(p.id); } }} onDrop=${(e) => { e.preventDefault(); drop(p.id); }}>
       <${Icon} name=${p.icon} size=${19} /><span class="label clip">${p.label}</span></a>`)}</nav>
-    <div class="sidebar-foot"><${Button} kind="ghost" icon=${collapsed ? 'panel-left-open' : 'panel-left-close'} tip=${collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'}
+    <div class="sidebar-foot"><${Button} kind="ghost" icon=${collapsed ? 'panel-left-open' : 'panel-left-close'} tip=${collapsed ? 'Déplier la barre latérale' : 'Replier la barre latérale'}
       onClick=${() => save({ 'appearance.sidebar_collapsed': !collapsed })} /></div>
   </aside>`;
 }
 
 // ------------------------------------------------------------ global search
-const TYPES = { course: ['book-open', 'Course'], document: ['file-text', 'Document'], capture: ['scan-text', 'Whiteboard'], recording: ['audio-lines', 'Lecture'], classroom: ['box', '3D classroom'] };
+const TYPES = { course: ['book-open', 'Cours'], document: ['file-text', 'Document'], capture: ['scan-text', 'Tableau'], recording: ['audio-lines', 'Enregistrement'], classroom: ['box', '3D classroom'] };
 export function openSearch() {
   openModal(({ close }) => {
     const [query, setQuery] = useState(''), [found, setFound] = useState(null), [at, setAt] = useState(0);
@@ -83,12 +83,12 @@ export function openSearch() {
       if (e.key === 'ArrowUp') { e.preventDefault(); setAt((at - 1 + items.length) % items.length); }
       if (e.key === 'Enter' && items[at]) open(items[at]);
     };
-    return html`<div class="fill" onKeyDown=${keys}><div class="palette-input"><${Icon} name="search" size=${20} /><input autofocus aria-label="Search everything" placeholder="Search courses, documents, lectures" value=${query} onInput=${(e) => type(e.target.value)} /><kbd>Esc</kbd></div>
+    return html`<div class="fill" onKeyDown=${keys}><div class="palette-input"><${Icon} name="search" size=${20} /><input autofocus aria-label="Rechercher partout" placeholder="Cours, documents, enregistrements" value=${query} onInput=${(e) => type(e.target.value)} /><kbd>Échap</kbd></div>
       <div class="palette-results list">${items.map((x, i) => html`<button type="button" key=${x.key} class=${cx('item', i === at && 'on')} onMouseMove=${() => i !== at && setAt(i)} onClick=${() => open(x)}>
         <span class="item-icon"><${Icon} name=${x.icon} /></span><span class="grow"><strong class="clip">${x.title}</strong><span class="sub clip" style="display:block">${x.excerpt || x.note}</span></span>
         ${x.subject ? html`<${CourseTag} id=${x.subject} />` : x.excerpt && html`<span class="muted small">${x.note}</span>`}</button>`)}
-        ${found?.error && html`<${Empty} icon="cloud-off" title="Search failed" text=${found.error.message} />`}
-        ${!items.length && found && !found.error && html`<${Empty} icon="search-x" title="Nothing found" text="Try another word, or part of a sentence from the document." />`}</div></div>`;
+        ${found?.error && html`<${Empty} icon="cloud-off" title="La recherche a échoué" text=${found.error.message} />`}
+        ${!items.length && found && !found.error && html`<${Empty} icon="search-x" title="Aucun résultat" text="Essayez un autre mot, ou une partie de phrase du document." />`}</div></div>`;
   }, { size: 'palette' });
 }
 
@@ -109,11 +109,11 @@ function Notifications({ close }) {
     if (to) { close(); go(to); }
   };
   return html`<div class="panel-pop glass" ref=${box} role="dialog" aria-label="Notifications"><header><h3 class="grow">Notifications</h3>
-      ${unread > 0 && html`<${Button} size="small" kind="ghost" onClick=${() => attempt(async () => { await api.post('alerts/read'); await loadAlerts(); })}>Mark all as read<//>`}
-      ${list.length > 0 && html`<${Button} size="small" kind="ghost" icon="trash-2" tip="Delete all" onClick=${async () => (await confirm({ title: 'Delete all notifications?', text: 'Your documents and recordings are not affected.' })) && attempt(async () => { await api.del('alerts'); await loadAlerts(); })} />`}</header>
+      ${unread > 0 && html`<${Button} size="small" kind="ghost" onClick=${() => attempt(async () => { await api.post('alerts/read'); await loadAlerts(); })}>Tout marquer comme lu<//>`}
+      ${list.length > 0 && html`<${Button} size="small" kind="ghost" icon="trash-2" tip="Tout supprimer" onClick=${async () => (await confirm({ title: 'Supprimer toutes les notifications ?', text: 'Vos documents et enregistrements ne changent pas.' })) && attempt(async () => { await api.del('alerts'); await loadAlerts(); })} />`}</header>
     ${list.length ? html`<div class="list">${list.map((a) => html`<button type="button" class="item" key=${a.id} onClick=${() => open(a)}><span class="item-icon"><${Icon} name=${ALERT_ICONS[a.kind] || 'info'} /></span>
       <span class="grow"><strong>${a.title}</strong><span class="sub">${a.message}</span><br /><span class="sub num">${fmtWhen(a.created_at)}</span></span>${!a.is_read && html`<${Dot} color="var(--accent)" />`}</button>`)}</div>`
-    : html`<${Empty} icon="bell" title="Nothing new" text="Class reminders and finished documents appear here." />`}</div>`;
+    : html`<${Empty} icon="bell" title="Rien de nouveau" text="Les rappels de séance et les documents terminés s’affichent ici." />`}</div>`;
 }
 
 /** Seconds since the recording started, refreshed every second. */
@@ -126,36 +126,36 @@ export function useElapsed(recording) {
 export function CapturePill() {
   const cam = camera.use(), { recording } = device.use(), elapsed = useElapsed(recording);
   const busy = recording.state === 'starting' || recording.state === 'stopping';
-  const [led, text] = recording.state === 'recording' ? ['rec', `Recording ${fmtDuration(elapsed)}`] : busy ? ['warn', recording.state === 'starting' ? 'Starting' : 'Stopping']
-    : cam.state === 'connected' ? ['ok', 'Camera on'] : cam.state === 'connecting' ? ['warn', 'Connecting'] : cam.state === 'error' ? ['error', 'Camera error'] : ['', 'Camera off'];
+  const [led, text] = recording.state === 'recording' ? ['rec', `Enregistrement ${fmtDuration(elapsed)}`] : busy ? ['warn', recording.state === 'starting' ? 'Démarrage' : 'Arrêt en cours']
+    : cam.state === 'connected' ? ['ok', 'Caméra activée'] : cam.state === 'connecting' ? ['warn', 'Connexion'] : cam.state === 'error' ? ['error', 'Erreur de caméra'] : ['', 'Caméra éteinte'];
   const quick = () => attempt(async () => { const { id } = await takePicture(); go('capture/' + id); });
   return html`<button type="button" class=${cx('capture-pill', recording.state === 'recording' && 'recording')} aria-label=${text} onClick=${(e) => openMenu(e, [
-    { label: 'Take a whiteboard picture', icon: 'camera', disabled: busy, run: quick }, { label: 'Open Smart Capture', icon: 'scan-text', run: () => go('capture') }])}>
+    { label: 'Photographier le tableau', icon: 'camera', disabled: busy, run: quick }, { label: 'Ouvrir la capture intelligente', icon: 'scan-text', run: () => go('capture') }])}>
     <span class=${'led ' + led} /><span class="num">${text}</span></button>`;
 }
 
 async function stopServer() {
-  if (!(await confirm({ title: 'Stop EduVision AI?', text: 'Class reminders and the Wokwi link stop too. Anything still being processed continues the next time you open it.', action: 'Stop' }))) return;
+  if (!(await confirm({ title: 'Arrêter EduVision AI ?', text: 'Les rappels de séance et la liaison Wokwi s’arrêtent aussi. Les traitements en cours reprendront à la prochaine ouverture.', action: 'Arrêter' }))) return;
   attempt(async () => { await api.post('system/stop'); stopped.set(true); });
 }
 
 export async function signOut() {
-  if (user.get()?.guest && !(await confirm({ title: 'Leave the guest space?', text: 'You cannot come back to it afterwards: its courses and documents are lost.', action: 'Leave' }))) return;
+  if (user.get()?.guest && !(await confirm({ title: 'Quitter l’espace invité ?', text: 'Vous ne pourrez plus y revenir : ses cours et documents seront perdus.', action: 'Quitter' }))) return;
   attempt(async () => { await api.del('session'); location.hash = '#/'; location.reload(); });
 }
 
 function Topbar({ title }) {
   const s = settings.use(), { unread } = alerts.use(), [panel, setPanel] = useState(false);
   useEffect(() => route.subscribe(() => setPanel(false)), []);
-  const name = s['profile.name'] || user.get()?.name || (user.get()?.guest ? 'Guest' : ''), initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  const name = s['profile.name'] || user.get()?.name || (user.get()?.guest ? 'Invité' : ''), initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
   return html`<header class="topbar"><h1 class="title clip">${title}</h1>
-    <button type="button" class="globalsearch" aria-label="Search" onClick=${openSearch}><${Icon} name="search" size=${16} /><span>Search</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="globalsearch" aria-label="Rechercher" onClick=${openSearch}><${Icon} name="search" size=${16} /><span>Rechercher</span><kbd>Ctrl K</kbd></button>
     <${CapturePill} />
-    <${Button} kind="ghost" icon=${isDark(s) ? 'sun' : 'moon'} tip=${isDark(s) ? 'Light mode' : 'Dark mode'} onClick=${() => save({ 'appearance.theme': isDark(s) ? 'light' : 'dark' })} />
-    <span class="bell"><${Button} kind="ghost" icon="bell" tip=${unread ? `${unread} unread notifications` : 'Notifications'} class=${panel && 'on'} onClick=${() => setPanel(!panel)} />${unread > 0 && html`<i />`}</span>
-    <button type="button" class="avatar" aria-label="Profile" data-tip=${name || 'Set your profile'} onClick=${(e) => openMenu(e, [
-      { label: 'Profile', icon: 'user', run: () => go('settings/profile') }, { label: 'Appearance', icon: 'palette', run: () => go('settings/appearance') }, null,
-      { label: 'All settings', icon: 'settings-2', run: () => go('settings') }, ONLINE && { label: 'Guided tour', icon: 'compass', run: startTour }, ONLINE ? { label: 'Sign out', icon: 'log-out', run: signOut } : { label: 'Stop EduVision AI', icon: 'power', run: stopServer }], { title: name || 'No name yet' })}>${initials || html`<${Icon} name="user" size=${17} />`}</button>
+    <${Button} kind="ghost" icon=${isDark(s) ? 'sun' : 'moon'} tip=${isDark(s) ? 'Mode clair' : 'Mode sombre'} onClick=${() => save({ 'appearance.theme': isDark(s) ? 'light' : 'dark' })} />
+    <span class="bell"><${Button} kind="ghost" icon="bell" tip=${unread ? `${unread} notifications non lues` : 'Notifications'} class=${panel && 'on'} onClick=${() => setPanel(!panel)} />${unread > 0 && html`<i />`}</span>
+    <button type="button" class="avatar" aria-label="Profil" data-tip=${name || 'Compléter votre profil'} onClick=${(e) => openMenu(e, [
+      { label: 'Profil', icon: 'user', run: () => go('settings/profile') }, { label: 'Apparence', icon: 'palette', run: () => go('settings/appearance') }, null,
+      { label: 'Tous les paramètres', icon: 'settings-2', run: () => go('settings') }, ONLINE && { label: 'Visite guidée', icon: 'compass', run: startTour }, ONLINE ? { label: 'Se déconnecter', icon: 'log-out', run: signOut } : { label: 'Arrêter EduVision AI', icon: 'power', run: stopServer }], { title: name || 'Sans nom' })}>${initials || html`<${Icon} name="user" size=${17} />`}</button>
     ${panel && html`<${Notifications} close=${() => setPanel(false)} />`}</header>`;
 }
 
@@ -168,6 +168,6 @@ export function Shell({ page, title, flush, children }) {
     return () => document.removeEventListener('keydown', keys);
   }, []);
   return html`<div class=${cx('shell', s['appearance.sidebar_collapsed'] && 'collapsed')}><${Sidebar} page=${page} />
-    <div class="main"><div><${Topbar} title=${title} />${!connected && html`<div class="offline" role="alert"><${Icon} name="unplug" />The EduVision server is not responding. Reconnecting.</div>`}</div>
+    <div class="main"><div><${Topbar} title=${title} />${!connected && html`<div class="offline" role="alert"><${Icon} name="unplug" />Le serveur EduVision ne répond pas. Reconnexion en cours.</div>`}</div>
       <main class=${cx('page', flush && 'flush')} ref=${main}><div class="page-in" key=${page}>${children}</div></main></div></div>`;
 }

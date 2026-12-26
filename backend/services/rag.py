@@ -92,12 +92,12 @@ def _model_file(name):
             log.warning("Search model download interrupted (%s), attempt %s", exc, attempt + 1)
             time.sleep(min(60, 2 ** attempt))
     else:
-        raise RuntimeError("The search model could not be downloaded. It continues at the next start.")
+        raise RuntimeError("Le modèle de recherche n’a pas pu être téléchargé. Le téléchargement reprendra au prochain démarrage.")
     with open(part, "rb") as f:
         correct = hashlib.file_digest(f, "sha256").hexdigest() == EMBED_FILES[name]
     if not correct:
         part.unlink()
-        raise RuntimeError("The downloaded search model is damaged. It is downloaded again at the next start.")
+        raise RuntimeError("Le modèle de recherche téléchargé est endommagé. Il sera téléchargé à nouveau au prochain démarrage.")
     part.replace(target)
     return str(target)
 

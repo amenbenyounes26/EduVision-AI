@@ -74,7 +74,7 @@ def main():
     with db() as c:
         capture = c.execute("""INSERT INTO captures(title,subject_id,status,source,original_path,text,ocr_engine,class_method,captured_at,updated_at)
                                VALUES (?,?,?,?,?,?,?,?,?,?)""", ("Tableau : algèbre linéaire", ids["Algèbre linéaire"], "review", "upload",
-                            "storage/images/tableau_algebre.png", BOARD, "vision", "manual", now_iso(), now_iso())).lastrowid
+                            "storage/images/tableau_algebre.png", BOARD, "l’IA", "manual", now_iso(), now_iso())).lastrowid
     captures.make_pdf(capture)
 
     pdf = build_pdf(PDF_DIR / "mqtt_esp32.pdf", "MQTT et ESP32", LESSON.split("\n", 1)[1], "Internet des objets", None, "Cours")

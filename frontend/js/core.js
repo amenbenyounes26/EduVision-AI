@@ -5,7 +5,7 @@ export { html, render, createContext, useState, useEffect, useLayoutEffect, useR
 export const CLIENT = 'w' + Math.random().toString(36).slice(2, 12);
 const BASE = '/api/v2/';
 export const ONLINE = 'online' in document.documentElement.dataset;     // hosted version with accounts (backend/online.py)
-export const PLACE = ONLINE ? 'your online space' : 'this computer';
+export const PLACE = ONLINE ? 'votre espace en ligne' : 'cet ordinateur';
 const LARGEST = 4 * 1024 * 1024;                                        // limit of the hosting for one file
 
 // ------------------------------------------------------------ observable state
@@ -34,7 +34,7 @@ export class ApiError extends Error {
 async function failure(response) {
   let data = {};
   try { data = await response.json(); } catch { /* not JSON: the status is enough */ }
-  return new ApiError(data.error || `The server answered ${response.status}`, response.status, data.code);
+  return new ApiError(data.error || `Le serveur a répondu ${response.status}`, response.status, data.code);
 }
 
 /** The session has ended: the sign-in page takes the place of the application. */
@@ -59,7 +59,7 @@ export async function request(method, path, body, options = {}) {
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new ApiError('The EduVision server is not responding', 0);
+    throw new ApiError('Le serveur EduVision ne répond pas', 0);
   }
   if (!response.ok) throw signedOut(await failure(response));
   if (method !== 'GET') changed(path, response.headers.get('X-Jobs'));
@@ -77,7 +77,7 @@ export const api = {
 export const uploads = createStore([]);   // files being sent: {id, name, percent}
 
 export function uploadFile(path, file, fields = {}) {
-  if (ONLINE && file.size > LARGEST) return Promise.reject(new ApiError(`${file.name} is larger than 4 MB, the limit of the online version`, 413));
+  if (ONLINE && file.size > LARGEST) return Promise.reject(new ApiError(`${file.name} dépasse 4 Mo, la limite de la version en ligne`, 413));
   const id = Math.random();
   const show = (percent) => uploads.set((list) => list.map((u) => (u.id === id ? { ...u, percent } : u)));
   uploads.set((list) => [...list, { id, name: file.name, percent: 0 }]);
@@ -92,9 +92,9 @@ export function uploadFile(path, file, fields = {}) {
       let data = {};
       try { data = JSON.parse(xhr.responseText); } catch { /* handled below */ }
       if (xhr.status < 300) { resolve(data); changed(path, xhr.getResponseHeader('X-Jobs')); }
-      else reject(signedOut(new ApiError(data.error || `The server answered ${xhr.status}`, xhr.status, data.code)));
+      else reject(signedOut(new ApiError(data.error || `Le serveur a répondu ${xhr.status}`, xhr.status, data.code)));
     };
-    xhr.onerror = () => reject(new ApiError('The upload was interrupted', 0));
+    xhr.onerror = () => reject(new ApiError('L’envoi a été interrompu', 0));
     xhr.send(form);
   }).finally(() => uploads.set((list) => list.filter((u) => u.id !== id)));
 }
@@ -224,8 +224,8 @@ export const pathOf = (type, id) => ({
 }[type] || 'overview');
 
 // ------------------------------------------------------------ formatting
-const LOCALE = 'en-GB';
-export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const LOCALE = 'fr-FR';
+export const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 export const toDate = (v) => (v instanceof Date ? v : new Date(/^\d{4}-\d\d-\d\d$/.test(v) ? v + 'T00:00:00' : v));
 export const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
@@ -235,8 +235,8 @@ export const fmtTime = (v) => toDate(v).toLocaleTimeString(LOCALE, { hour: '2-di
 export const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 export function fmtWhen(v) {
   const d = toDate(v), days = Math.round((toDate(isoDay(new Date())) - toDate(isoDay(d))) / 864e5);
-  if (days === 0) return `Today, ${fmtTime(d)}`;
-  if (days === 1) return `Yesterday, ${fmtTime(d)}`;
+  if (days === 0) return `Aujourd’hui, ${fmtTime(d)}`;
+  if (days === 1) return `Hier, ${fmtTime(d)}`;
   return d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }) + `, ${fmtTime(d)}`;
 }
 export const fmtDuration = (s) => {
@@ -245,12 +245,12 @@ export const fmtDuration = (s) => {
   return (h ? `${h}:${String(m).padStart(2, '0')}` : m) + ':' + String(t % 60).padStart(2, '0');
 };
 export function fmtSize(b) {
-  if (b < 1024) return `${b} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
+  if (b < 1024) return `${b} o`;
+  const units = ['Ko', 'Mo', 'Go', 'To'];
   let i = -1;
   do { b /= 1024; i += 1; } while (b >= 1024 && i < 3);
-  return `${b < 10 ? b.toFixed(1) : Math.round(b)} ${units[i]}`;
+  return `${b < 10 ? b.toFixed(1).replace('.', ',') : Math.round(b)} ${units[i]}`;
 }
-export const plural = (n, word, many = word + 's') => `${n} ${n === 1 ? word : many}`;
+export const plural = (n, word, many = word + 's') => `${n} ${n < 2 ? word : many}`;
 export const debounce = (fn, ms) => { let t; const d = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; d.cancel = () => clearTimeout(t); return d; };
 export const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);

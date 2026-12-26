@@ -83,7 +83,7 @@ def test_classification_rules(api):
     r = classification.classify(at(9, 30), "chimie organique : nomenclature des alcanes")
     assert (r["subject_id"], r["method"]) == (chem, "timetable+content")
     r = classification.classify(at(9, 30))
-    assert r["confidence"] < 0.6 and "confirm" in r["reason"]
+    assert r["confidence"] < 0.6 and "confirmer" in r["reason"]
 
 
 def test_back_to_back_classes_use_the_one_in_progress(api):
@@ -120,8 +120,8 @@ def test_import_photo_uses_the_vision_model(api, monkeypatch):
 
 
 def test_import_errors_are_reported(api):
-    assert "Missing columns" in api.upload("timetable/import", b"a,b\n1,2", "x.csv", 400)["error"]
-    assert "not supported" in api.upload("timetable/import", b"x", "x.exe", 400)["error"]
+    assert "Colonnes absentes" in api.upload("timetable/import", b"a,b\n1,2", "x.csv", 400)["error"]
+    assert "non pris en charge" in api.upload("timetable/import", b"x", "x.exe", 400)["error"]
     assert "AI disabled" in api.upload("timetable/import", _png(), "x.png", 503)["error"]
 
 

@@ -6,12 +6,12 @@ const KINDS = [['audio/webm;codecs=opus', 'webm'], ['audio/mp4', 'm4a'], ['audio
 const BITS = 32000, LONGEST = ONLINE ? 15 * 60 : 3 * 3600;      // online a file is limited to 4 MB
 const BARS = 56;
 const REASONS = {
-  NotAllowedError: 'Access to the microphone was refused. Click the icon left of the address, allow the microphone, then try again.',
-  NotFoundError: 'No microphone was found. Connect one and try again.', NotReadableError: 'The microphone is used by another application. Close it and try again.',
+  NotAllowedError: 'L’accès au micro a été refusé. Cliquez sur l’icône à gauche de l’adresse, autorisez le micro, puis réessayez.',
+  NotFoundError: 'Aucun micro trouvé. Branchez-en un et réessayez.', NotReadableError: 'Le micro est utilisé par une autre application. Fermez-la et réessayez.',
 };
 
 async function openMicrophone() {
-  if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('This browser cannot record sound');
+  if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('Ce navigateur ne peut pas enregistrer de son');
   const id = settings.get()['camera.microphone_id'], audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
   try {
     return await navigator.mediaDevices.getUserMedia({ audio: { ...audio, ...(id && { deviceId: { exact: id } }) } });
@@ -24,7 +24,7 @@ async function openMicrophone() {
 /** One recording: microphone, recorder and level meter. */
 async function startVoice() {
   const stream = await openMicrophone(), kind = KINDS.find(([type]) => MediaRecorder.isTypeSupported(type));
-  if (!kind) { stream.getTracks().forEach((t) => t.stop()); throw new Error('This browser cannot record sound'); }
+  if (!kind) { stream.getTracks().forEach((t) => t.stop()); throw new Error('Ce navigateur ne peut pas enregistrer de son'); }
   const media = new MediaRecorder(stream, { mimeType: kind[0], audioBitsPerSecond: BITS }), pieces = [], levels = [];
   const context = new AudioContext(), meter = context.createAnalyser(), wave = new Uint8Array(256);
   meter.fftSize = 256;
@@ -80,14 +80,14 @@ function VoiceMessage({ close, subject }) {
   const stop = async () => {
     const { levels, startedAt } = voice.current, made = await voice.current.finish();
     voice.current = null;
-    if (made.duration < 0.8 || !made.blob.size) { if (alive.current) { setError('This was too short. Hold on for a second before you stop.'); setStep('error'); } return null; }
+    if (made.duration < 0.8 || !made.blob.size) { if (alive.current) { setError('C’était trop court. Attendez une seconde avant d’arrêter.'); setStep('error'); } return null; }
     const full = { ...made, startedAt, bars: squeeze(levels), url: URL.createObjectURL(made.blob) };
     if (alive.current) { setMessage(full); setStep('ready'); }
     return full;
   };
   useEffect(() => {
     if (step !== 'recording') return undefined;
-    const t = setInterval(() => { tick((n) => n + 1); if (voice.current?.seconds() >= LONGEST) { stop(); toast.info(`A voice message lasts ${LONGEST / 60} minutes at most. Yours is kept: listen to it or send it.`); } }, 80);
+    const t = setInterval(() => { tick((n) => n + 1); if (voice.current?.seconds() >= LONGEST) { stop(); toast.info(`Un message vocal dure ${LONGEST / 60} minutes au plus. Le vôtre est conservé : écoutez-le ou envoyez-le.`); } }, 80);
     return () => clearInterval(t);
   }, [step]);
   const send = async () => {
@@ -95,30 +95,30 @@ function VoiceMessage({ close, subject }) {
     if (!full) return;
     setStep('sending');
     try {
-      const when = full.startedAt, title = `Voice message ${when.toLocaleDateString('en-GB')} ${when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+      const when = full.startedAt, title = `Message vocal ${when.toLocaleDateString('fr-FR')} ${when.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
       const { id } = await uploadFile('recordings', new File([full.blob], full.name, { type: full.blob.type }), { title, recorded_at: when.toISOString(), subject_id: course, duration: full.duration.toFixed(1) });
       close();
-      toast.ok('Voice message saved. The transcript is being written.', { label: 'Open', run: () => go('recordings/' + id) });
+      toast.ok('Message vocal enregistré. La transcription est en cours.', { label: 'Ouvrir', run: () => go('recordings/' + id) });
     } catch (e) { setError(e.message); setStep('ready'); }
   };
   const live = step === 'recording' || step === 'paused', seconds = live && voice.current ? voice.current.seconds() : message ? (playing || at ? at : message.duration) : 0;
   const recent = live && voice.current ? voice.current.levels.slice(-BARS) : [];
   return html`<div class="modal-body voice">
     ${step === 'error' ? html`<div class="notice error"><${Icon} name="circle-alert" /><span>${error}</span></div>` : html`
-      <p>${step === 'opening' ? 'Allow the microphone to start.' : step === 'recording' ? 'Speak now.' : step === 'paused' ? 'Paused. Continue when you are ready.' : 'Listen to it, or send it.'}</p>
+      <p>${step === 'opening' ? 'Autorisez le micro pour commencer.' : step === 'recording' ? 'Parlez maintenant.' : step === 'paused' ? 'En pause. Reprenez quand vous êtes prêt.' : 'Écoutez-le, ou envoyez-le.'}</p>
       <div class=${'voice-bar'}>
-        ${message ? html`<${Button} kind="ghost" icon=${playing ? 'pause' : 'play'} tip=${playing ? 'Pause' : 'Listen'} onClick=${() => (playing ? player.current.pause() : player.current.play())} />
+        ${message ? html`<${Button} kind="ghost" icon=${playing ? 'pause' : 'play'} tip=${playing ? 'Pause' : 'Écouter'} onClick=${() => (playing ? player.current.pause() : player.current.play())} />
             <audio ref=${player} src=${message.url} onPlay=${() => setPlaying(true)} onPause=${() => setPlaying(false)} onEnded=${() => { setPlaying(false); setAt(0); }} onTimeUpdate=${(e) => setAt(e.target.currentTime)} />`
           : html`<span class=${cx('voice-dot', step === 'recording' && 'on')} />`}
         <${Wave} live=${live} bars=${message ? message.bars : [...Array(BARS - recent.length).fill(0), ...recent]} done=${message && (playing || at) ? at / message.duration : 1} />
         <span class="num voice-time" role="timer">${fmtDuration(seconds)}</span></div>
-      <div class="row between"><span class="small">Course</span><${CourseSelect} class="fit" value=${course} onChange=${setCourse} /></div>
+      <div class="row between"><span class="small">Cours</span><${CourseSelect} class="fit" value=${course} onChange=${setCourse} /></div>
       ${error && html`<div class="notice error"><${Icon} name="circle-alert" /><span>${error}</span></div>`}`}
     <div class="voice-controls">
-      <${Button} kind="ghost" icon="trash-2" tip="Delete" disabled=${step === 'sending'} onClick=${close} />
-      ${step === 'error' ? html`<${Button} icon="mic" onClick=${begin}>Try again<//>` : message ? html`<${Button} icon="rotate-ccw" disabled=${step === 'sending'} onClick=${begin}>Record again<//>`
-        : html`<${Button} icon=${step === 'paused' ? 'mic' : 'pause'} disabled=${!live} onClick=${() => { if (step === 'paused') voice.current.resume(); else voice.current.pause(); setStep(step === 'paused' ? 'recording' : 'paused'); }}>${step === 'paused' ? 'Continue' : 'Pause'}<//><${Button} icon="square" disabled=${!live} onClick=${stop}>Stop<//>`}
-      <span class="grow" /><${Button} kind="primary" icon="send" busy=${step === 'sending'} disabled=${step === 'opening' || step === 'error'} onClick=${send}>Send<//></div></div>`;
+      <${Button} kind="ghost" icon="trash-2" tip="Supprimer" disabled=${step === 'sending'} onClick=${close} />
+      ${step === 'error' ? html`<${Button} icon="mic" onClick=${begin}>Réessayer<//>` : message ? html`<${Button} icon="rotate-ccw" disabled=${step === 'sending'} onClick=${begin}>Recommencer<//>`
+        : html`<${Button} icon=${step === 'paused' ? 'mic' : 'pause'} disabled=${!live} onClick=${() => { if (step === 'paused') voice.current.resume(); else voice.current.pause(); setStep(step === 'paused' ? 'recording' : 'paused'); }}>${step === 'paused' ? 'Reprendre' : 'Pause'}<//><${Button} icon="square" disabled=${!live} onClick=${stop}>Arrêter<//>`}
+      <span class="grow" /><${Button} kind="primary" icon="send" busy=${step === 'sending'} disabled=${step === 'opening' || step === 'error'} onClick=${send}>Envoyer<//></div></div>`;
 }
 
-export const openVoice = (subject = null) => openModal(({ close }) => html`<${VoiceMessage} close=${close} subject=${subject} />`, { title: 'Voice message', size: 'narrow' });
+export const openVoice = (subject = null) => openModal(({ close }) => html`<${VoiceMessage} close=${close} subject=${subject} />`, { title: 'Message vocal', size: 'narrow' });

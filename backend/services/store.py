@@ -63,32 +63,32 @@ def get(key):
 def _check(key, value):
     default = DEFAULTS[key]
     if key in CHOICES and value not in CHOICES[key]:
-        raise ValueError(f"{key}: unsupported value")
+        raise ValueError(f"{key} : valeur non prise en charge")
     if key in RANGES:
         value = float(value) if isinstance(default, float) else int(value)
         low, high = RANGES[key]
         if not low <= value <= high:
-            raise ValueError(f"{key} must be between {low} and {high}")
+            raise ValueError(f"{key} doit être compris entre {low} et {high}")
     elif isinstance(default, bool):
         if not isinstance(value, bool):
-            raise ValueError(f"{key} must be true or false")
+            raise ValueError(f"{key} doit valoir vrai ou faux")
     elif isinstance(default, str):
         value = str(value).strip()[:500]
     if key == "appearance.accent" and not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
-        raise ValueError("The accent colour must look like #6d7cff")
+        raise ValueError("La couleur d’accent doit ressembler à #6d7cff")
     if key == "iot.topic" and re.search(r"[#+\s]", value):
-        raise ValueError("The MQTT topic cannot contain #, + or spaces")
+        raise ValueError("Le topic MQTT ne peut pas contenir #, + ni d’espaces")
     if key in ("ai.base_url", "wokwi.project_url") and value and not re.match(r"https?://", value):
-        raise ValueError(f"{key} must start with http:// or https://")
+        raise ValueError(f"{key} doit commencer par http:// ou https://")
     return value
 
 
 def update(changes):
     unknown = set(changes) - set(DEFAULTS)
     if unknown:
-        raise ValueError("Unknown setting: " + ", ".join(sorted(unknown)))
+        raise ValueError("Paramètre inconnu : " + ", ".join(sorted(unknown)))
     if any(map(_managed, changes)):
-        raise ValueError("This setting is managed by the online version")
+        raise ValueError("Ce paramètre est géré par la version en ligne")
     checked = {k: _check(k, v) for k, v in changes.items()}
     with db() as c:
         for key, value in checked.items():
@@ -105,7 +105,7 @@ def save_api_key(value):
     """Writes the key to .env only: it never goes to the database, the logs or the browser."""
     value = str(value).strip()
     if not re.fullmatch(r"[A-Za-z0-9_\-.]{8,300}", value):
-        raise ValueError("This does not look like an API key")
+        raise ValueError("Ceci ne ressemble pas à une clé d’API")
     path = Path(env.ROOT) / ".env"
     lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
     found = False

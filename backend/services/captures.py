@@ -1,4 +1,4 @@
-"""Whiteboard captures: detect the board, straighten it, read it, let the user review, then produce the PDF."""
+"""Capture du tableaus: detect the board, straighten it, read it, let the user review, then produce the PDF."""
 import json
 from pathlib import Path
 
@@ -7,14 +7,14 @@ from backend.schema import row_json
 from backend.services import classification, documents, events, files, jobs, rag, store
 from config.settings import CACHE_DIR, IMAGE_DIR, PDF_DIR
 
-MANUAL = {"class_method": "manual", "class_confidence": 1, "class_reason": "Chosen by you", "class_locked": 1}
+MANUAL = {"class_method": "manual", "class_confidence": 1, "class_reason": "Choisi par vous", "class_locked": 1}
 
 
 def get(cid):
     with db() as c:
         row = c.execute("SELECT * FROM captures WHERE id=?", (cid,)).fetchone()
     if not row:
-        raise LookupError("Capture not found")
+        raise LookupError("Capture introuvable")
     return row_json(row, "corners")
 
 
@@ -30,7 +30,7 @@ def register(media_id, source="camera", when=None, title=None, subject_id=None):
     when = when or now_iso()
     with db() as c:
         m = c.execute("SELECT * FROM media WHERE id=?", (media_id,)).fetchone()
-        fields = {"media_id": media_id, "session_id": m["session_id"], "title": title or f"Whiteboard {classification.local_time(when):%d/%m/%Y %H:%M}",
+        fields = {"media_id": media_id, "session_id": m["session_id"], "title": title or f"Tableau {classification.local_time(when):%d/%m/%Y %H:%M}",
                   "subject_id": subject_id, "status": "queued" if auto else "received", "source": source, "original_path": m["path"],
                   "captured_at": when, "updated_at": now_iso(), **(MANUAL if subject_id else {})}
         cid = c.execute(f"INSERT INTO captures({','.join(fields)}) VALUES ({','.join('?' * len(fields))})", tuple(fields.values())).lastrowid
@@ -80,11 +80,11 @@ def _process(cid):
         index(cid)
         _set(cid, status="review")
         if store.get("notifications.processing"):
-            create_alert("success", "Whiteboard ready to review", f"{cap['title']}: check the text, then create the PDF.", f"capture:{cid}")
+            create_alert("success", "Tableau prêt à vérifier", f"{cap['title']} : vérifiez le texte, puis créez le PDF.", f"capture:{cid}")
             events.publish("alert")
     except Exception as exc:
         _set(cid, status="error", error=str(exc)[:500])
-        create_alert("error", "Capture could not be processed", f"{cap['title']}: {str(exc)[:200]}", f"capture:{cid}")
+        create_alert("error", "La capture n’a pas pu être traitée", f"{cap['title']}: {str(exc)[:200]}", f"capture:{cid}")
         events.publish("alert")
         raise
 
@@ -107,14 +107,14 @@ def index(cid):
     if cap["document_id"]:
         rag.remove("capture", cid)
     else:
-        rag.index("capture", cid, cap["title"], cap["subject_id"], [("Whiteboard", cap["text"])])
+        rag.index("capture", cid, cap["title"], cap["subject_id"], [("Tableau", cap["text"])])
 
 
 def set_corners(cid, corners):
     if get(cid)["status"] in ("queued", "processing"):
-        raise ValueError("This capture is still being processed")
+        raise ValueError("Cette capture est encore en cours de traitement")
     if not isinstance(corners, list) or len(corners) != 4 or any(len(p) != 2 for p in corners):
-        raise ValueError("Four corners are required")
+        raise ValueError("Il faut quatre coins")
     _set(cid, corners=json.dumps([[float(x), float(y)] for x, y in corners]), board_found=2, status="queued", error=None)
     jobs.enqueue("capture", cid)
 
@@ -125,13 +125,13 @@ def update(cid, data):
     if "title" in data:
         fields["title"] = str(data["title"]).strip()[:200]
         if not fields["title"]:
-            raise ValueError("The title cannot be empty")
+            raise ValueError("Le titre ne peut pas être vide")
     if "text" in data:
         fields["text"] = str(data["text"])
     if "subject_id" in data:
         with db() as c:
             if data["subject_id"] is not None and not c.execute("SELECT id FROM subjects WHERE id=?", (data["subject_id"],)).fetchone():
-                raise ValueError("This course no longer exists")
+                raise ValueError("Ce cours n’existe plus")
         fields.update(MANUAL, subject_id=data["subject_id"])
     if fields:
         _set(cid, **fields)
@@ -144,14 +144,14 @@ def make_pdf(cid, include_image=True):
     from pdf.document_pdf import build_pdf
     cap = get(cid)
     if cap["status"] in ("queued", "processing"):
-        raise ValueError("This capture is still being processed")
+        raise ValueError("Cette capture est encore en cours de traitement")
     if not cap["text"].strip() and not include_image:
-        raise ValueError("There is no text to put in the PDF. Add some, or include the board image.")
+        raise ValueError("Il n’y a aucun texte à mettre dans le PDF. Ajoutez-en, ou incluez la photo du tableau.")
     with db() as c:
         course = c.execute("SELECT name FROM subjects WHERE id=?", (cap["subject_id"],)).fetchone()
         old = c.execute("SELECT * FROM documents WHERE id=?", (cap["document_id"],)).fetchone()
     path = build_pdf(files.unique(PDF_DIR, f"whiteboard_{cid}.pdf"), cap["title"], cap["text"], course["name"] if course else None,
-                     classification.local_time(cap["captured_at"]).strftime("%d/%m/%Y, %H:%M"), "Whiteboard capture",
+                     classification.local_time(cap["captured_at"]).strftime("%d/%m/%Y, %H:%M"), "Capture du tableau",
                      files.absolute(cap["corrected_path"] or cap["original_path"]) if include_image else None)
     if old:
         doc_id = old["id"]

@@ -11,14 +11,14 @@ def read_image(path):
     """Unicode-safe read, with the photo's EXIF rotation applied."""
     image = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
     if image is None:
-        raise ValueError("The image could not be read")
+        raise ValueError("L’image n’a pas pu être lue")
     return image
 
 
 def write_image(path, image, quality=92):
     ok, data = cv2.imencode(Path(path).suffix, image, [cv2.IMWRITE_JPEG_QUALITY, quality])
     if not ok:
-        raise ValueError("The image could not be written")
+        raise ValueError("L’image n’a pas pu être enregistrée")
     data.tofile(str(path))
 
 
@@ -104,6 +104,6 @@ def straighten(image, corners):
     width = int(max(np.linalg.norm(quad[1] - quad[0]), np.linalg.norm(quad[2] - quad[3])))
     height = int(max(np.linalg.norm(quad[3] - quad[0]), np.linalg.norm(quad[2] - quad[1])))
     if width < 40 or height < 40:
-        raise ValueError("The selected area is too small")
+        raise ValueError("La zone choisie est trop petite")
     target = np.array([[0, 0], [width - 1, 0], [width - 1, height - 1], [0, height - 1]], np.float32)
     return cv2.warpPerspective(image, cv2.getPerspectiveTransform(quad, target), (width, height), flags=cv2.INTER_CUBIC)

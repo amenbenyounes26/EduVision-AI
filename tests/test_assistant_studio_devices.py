@@ -43,7 +43,7 @@ def test_general_and_mixed_answers_are_labelled(api, ai):
     conv = api("POST", "conversations", 201, json={})["id"]
     ai["answer"] = "Paris."
     assert ask(api, conv, question="Capitale de la France ?")[-1]["grounding"] == "general"
-    assert assistant.finish("A [1]\n\n## General knowledge\nB", [{"source_type": "document", "source_id": 1, "title": "t", "location": "p", "text": "x"}])[2] == "mixed"
+    assert assistant.finish("A [1]\n\n## Connaissances générales\nB", [{"source_type": "document", "source_id": 1, "title": "t", "location": "p", "text": "x"}])[2] == "mixed"
 
 
 def test_regenerate_attachments_and_errors(api, ai, monkeypatch):
@@ -107,10 +107,10 @@ def test_models_import_default_and_replace(api):
 
 
 @pytest.mark.parametrize("data,name,reason", [
-    (b"nope" * 10, "x.glb", "not a GLB"), (b"{}", "x.gltf", "not supported"),
-    (glb({"meshes": [{}], "buffers": [{"uri": "scene.bin"}]}), "x.glb", "separate files"),
-    (glb({"meshes": [{}], "extensionsRequired": ["KHR_draco_mesh_compression"]}), "x.glb", "without compression"),
-    (glb({"nodes": []}), "x.glb", "no geometry")])
+    (b"nope" * 10, "x.glb", "pas un GLB"), (b"{}", "x.gltf", "non pris en charge"),
+    (glb({"meshes": [{}], "buffers": [{"uri": "scene.bin"}]}), "x.glb", "fichiers séparés"),
+    (glb({"meshes": [{}], "extensionsRequired": ["KHR_draco_mesh_compression"]}), "x.glb", "sans compression"),
+    (glb({"nodes": []}), "x.glb", "aucune géométrie")])
 def test_bad_models_are_refused(api, data, name, reason):
     assert reason in api.upload("models", data, name, 400, category="table")["error"]
 
@@ -173,7 +173,7 @@ def test_buttons_on_the_device(link):
 
 def test_unexpected_stops(link):
     link.say("idle")
-    for incident, word in (("offline", "offline"), ("idle", "stopped")):
+    for incident, word in (("offline", "déconnecté"), ("idle", "arrêté")):
         link.say("idle")
         session = link.begin("iot")
         link.say("recording", session)
@@ -185,16 +185,16 @@ def test_unexpected_stops(link):
 
 
 def test_refusals_and_timeouts(link):
-    with pytest.raises(RuntimeError, match="offline"):
+    with pytest.raises(RuntimeError, match="hors ligne"):
         link.begin("iot")
     link._handle("status", b"ESP32 connecte")
-    with pytest.raises(RuntimeError, match="old sketch"):
+    with pytest.raises(RuntimeError, match="ancien programme"):
         link.begin("iot")
     link.say("idle")
     store.update({"iot.ack_timeout": 2})
     link.begin("iot")
     time.sleep(2.4)
-    assert link.recording["state"] == "idle" and "did not confirm" in link.recording["error"]
+    assert link.recording["state"] == "idle" and "pas confirmé" in link.recording["error"]
     assert link.client.sent[-1]["action"] == "stop" and actions(link)[-1] == "cancel"
     store.update({"iot.allow_camera": False})
     link.commands.clear()

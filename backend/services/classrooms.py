@@ -15,22 +15,22 @@ MAX_OBJECTS = 1000
 
 def _numbers(value, count, name):
     if not isinstance(value, list) or len(value) != count or not all(isinstance(x, (int, float)) and abs(x) < 1e5 for x in value):
-        raise ValueError(f"Invalid {name}")
+        raise ValueError(f"Valeur invalide : {name}")
     return value
 
 
 def check_scene(scene):
     """Rejects a damaged scene instead of storing it over a good one."""
     if not isinstance(scene, dict) or not isinstance(scene.get("objects"), list):
-        raise ValueError("Invalid classroom")
+        raise ValueError("Salle invalide")
     if len(scene["objects"]) > MAX_OBJECTS:
-        raise ValueError(f"A classroom can hold {MAX_OBJECTS} objects at most")
+        raise ValueError(f"Une salle peut contenir {MAX_OBJECTS} objets au plus")
     ids = set()
     for o in scene["objects"]:
         for key in ("position", "rotation", "scale"):
             _numbers(o.get(key), 3, key)
         if not o.get("id") or o["id"] in ids or not o.get("type"):
-            raise ValueError("Invalid object in the classroom")
+            raise ValueError("Objet invalide dans la salle")
         ids.add(o["id"])
     return scene
 
@@ -45,14 +45,14 @@ def get(cid):
     with db() as c:
         row = c.execute("SELECT * FROM classrooms WHERE id=?", (cid,)).fetchone()
     if not row:
-        raise LookupError("Classroom not found")
+        raise LookupError("Salle introuvable")
     return {**dict(row), "scene": json.loads(row["scene"])}
 
 
 def _name(value):
     name = str(value or "").strip()[:120]
     if not name:
-        raise ValueError("The classroom needs a name")
+        raise ValueError("La salle doit avoir un nom")
     return name
 
 
@@ -94,7 +94,7 @@ def model(mid):
     with db() as c:
         row = c.execute("SELECT * FROM models3d WHERE id=?", (mid,)).fetchone()
     if not row:
-        raise LookupError("Model not found")
+        raise LookupError("Modèle introuvable")
     return dict(row)
 
 
@@ -102,24 +102,24 @@ def check_glb(path):
     """A GLB is self-contained; .gltf files depend on side files, so they are refused with an explanation."""
     data = Path(path).read_bytes()
     if len(data) < 20 or data[:4] != b"glTF":
-        raise ValueError("This is not a GLB file. In Blender, export with format glTF Binary (.glb).")
+        raise ValueError("Ce fichier n’est pas un GLB. Dans Blender, exportez au format glTF Binary (.glb).")
     version, length = struct.unpack("<II", data[4:12])
     size, kind = struct.unpack("<I4s", data[12:20])
     if version != 2 or length > len(data) or kind != b"JSON":
-        raise ValueError("This GLB file is damaged or uses an old format (glTF 2.0 is required)")
+        raise ValueError("Ce fichier GLB est endommagé ou utilise un ancien format (glTF 2.0 requis)")
     info = json.loads(data[20:20 + size])
     if any(not str(b.get("uri", "data:")).startswith("data:") for b in info.get("buffers", []) + info.get("images", [])):
-        raise ValueError("This model depends on separate files. Export it as a single GLB with textures included.")
+        raise ValueError("Ce modèle dépend de fichiers séparés. Exportez-le en un seul GLB, textures incluses.")
     unsupported = set(info.get("extensionsRequired", [])) & {"KHR_draco_mesh_compression", "EXT_meshopt_compression", "KHR_texture_basisu"}
     if unsupported:
-        raise ValueError(f"This model uses {', '.join(sorted(unsupported))}. Export it without compression.")
+        raise ValueError(f"Ce modèle utilise {', '.join(sorted(unsupported))}. Exportez-le sans compression.")
     if not info.get("meshes"):
-        raise ValueError("This model contains no geometry")
+        raise ValueError("Ce modèle ne contient aucune géométrie")
 
 
 def _category(value):
     if value not in CATEGORIES:
-        raise ValueError("Unknown category")
+        raise ValueError("Catégorie inconnue")
     return value
 
 
@@ -164,7 +164,7 @@ def update_model(mid, data):
         if key in data:
             fields[key] = float(data[key])
             if not low <= fields[key] <= high:
-                raise ValueError(f"Invalid {key}")
+                raise ValueError(f"Valeur invalide : {key}")
     with db() as c:
         if "is_default" in data:   # one default model per category: it stands for the built-in object everywhere
             c.execute("UPDATE models3d SET is_default=0 WHERE category=?", (fields.get("category", current["category"]),))

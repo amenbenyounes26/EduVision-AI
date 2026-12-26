@@ -8,8 +8,8 @@ from backend.database import db, now_iso
 from backend.services import classification, events, files, jobs, rag
 from config.settings import DOCUMENT_DIR
 
-KINDS = {"whiteboard_pdf": "Whiteboard", "lesson_pdf": "Lesson", "course_pdf": "Course document", "transcript": "Transcript",
-         "summary": "AI summary", "resource": "Resource"}
+KINDS = {"whiteboard_pdf": "Tableau", "lesson_pdf": "Leçon", "course_pdf": "Document de cours", "transcript": "Transcription",
+         "summary": "Résumé IA", "resource": "Ressource"}
 UPLOADS = {".pdf", ".docx", ".pptx", ".txt", ".md", ".csv", ".png", ".jpg", ".jpeg", ".webp"}
 MIME = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation", ".txt": "text/plain; charset=utf-8",
@@ -21,7 +21,7 @@ def get(doc_id):
     with db() as c:
         row = c.execute("SELECT * FROM documents WHERE id=?", (doc_id,)).fetchone()
     if not row:
-        raise LookupError("Document not found")
+        raise LookupError("Document introuvable")
     return dict(row)
 
 
@@ -54,7 +54,7 @@ def pages(path):
             names = [n for n in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]
             for name in sorted(names, key=lambda n: int(re.search(r"\d+", n)[0])):
                 root = ElementTree.fromstring(z.read(name))
-                result.append((f"Slide {re.search(r'[0-9]+', name)[0]}", "\n".join("".join(t.text or "" for t in p.iter(ns + "t")) for p in root.iter(ns + "p"))))
+                result.append((f"Diapositive {re.search(r'[0-9]+', name)[0]}", "\n".join("".join(t.text or "" for t in p.iter(ns + "t")) for p in root.iter(ns + "p"))))
         return result
     if ext in (".txt", ".md", ".csv"):
         raw = path.read_bytes()
@@ -102,12 +102,12 @@ def process(doc_id):
         text = "\n\n".join(t for _, t in parts)
         with db() as c:
             c.execute("UPDATE documents SET text=?,status='ready',error=?,updated_at=? WHERE id=?",
-                      (text, None if text.strip() else "No readable text was found in this file", now_iso(), doc_id))
+                      (text, None if text.strip() else "Aucun texte lisible dans ce fichier", now_iso(), doc_id))
         if doc["class_method"] != "manual":
             result = classification.classify(doc["created_at"], doc["title"] + "\n" + text[:6000], use_ai=True)
             # An upload is often made outside class: the timetable alone is a weak clue here.
             if result["method"] == "timetable":
-                result.update(confidence=min(result["confidence"], 0.5), reason=result["reason"] + ". Please confirm.")
+                result.update(confidence=min(result["confidence"], 0.5), reason=result["reason"] + ". À confirmer.")
             apply_classification(doc_id, result)
         index(doc_id, parts)
     except Exception as exc:
@@ -138,15 +138,15 @@ def update(doc_id, data):
     if "title" in data:
         fields["title"] = str(data["title"]).strip()[:200]
         if not fields["title"]:
-            raise ValueError("The name cannot be empty")
+            raise ValueError("Le nom ne peut pas être vide")
     with db() as c:
         for key, table in (("subject_id", "subjects"), ("folder_id", "folders")):
             if key in data:
                 if data[key] is not None and not c.execute(f"SELECT id FROM {table} WHERE id=?", (data[key],)).fetchone():
-                    raise ValueError("This course no longer exists" if key == "subject_id" else "This folder no longer exists")
+                    raise ValueError("Ce cours n’existe plus" if key == "subject_id" else "Ce dossier n’existe plus")
                 fields[key] = data[key]
         if "subject_id" in fields:
-            fields.update(class_method="manual", class_confidence=1, class_reason="Chosen by you")
+            fields.update(class_method="manual", class_confidence=1, class_reason="Choisi par vous")
         if "reviewed" in data:
             fields["reviewed"] = int(bool(data["reviewed"]))
         if fields:
@@ -157,7 +157,7 @@ def update(doc_id, data):
         rag.set_subject("document", doc_id, fields["subject_id"])
         if doc["capture_id"]:
             with db() as c:
-                c.execute("UPDATE captures SET subject_id=?,class_method='manual',class_confidence=1,class_reason='Chosen by you',class_locked=1 WHERE id=?",
+                c.execute("UPDATE captures SET subject_id=?,class_method='manual',class_confidence=1,class_reason='Choisi par vous',class_locked=1 WHERE id=?",
                           (fields["subject_id"], doc["capture_id"]))
     events.publish("documents", id=doc_id)
     return get(doc_id)
@@ -178,7 +178,7 @@ def delete(doc_id):
 def upload(file, max_mb, subject_id=None, folder_id=None, title=None):
     path = files.save_upload(file, DOCUMENT_DIR, UPLOADS, max_mb)
     kind = "course_pdf" if path.suffix.lower() == ".pdf" else "resource"
-    result = {"method": "manual", "confidence": 1, "reason": "Chosen by you"} if subject_id else {}
+    result = {"method": "manual", "confidence": 1, "reason": "Choisi par vous"} if subject_id else {}
     doc_id = add(path, title or Path(file.filename).stem, kind, subject_id, status="processing", folder_id=folder_id, result=result)
     jobs.enqueue("document", doc_id)
     return doc_id

@@ -59,7 +59,7 @@ class DeviceLink:
             import paho.mqtt.client as mqtt
             client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
             client.on_connect, client.on_disconnect, client.on_message = self._on_connect, self._on_disconnect, self._on_message
-            client.on_connect_fail = lambda *a: self._broker_failed("The MQTT broker cannot be reached")
+            client.on_connect_fail = lambda *a: self._broker_failed("Le broker MQTT est injoignable")
             client.reconnect_delay_set(2, 30)
             self.client, self.broker, self.broker_error = client, "connecting", None
             client.connect_async(broker, port, keepalive=30)
@@ -82,7 +82,7 @@ class DeviceLink:
         if client is not self.client:
             return
         if reason.is_failure:
-            return self._broker_failed(f"The MQTT broker refused the connection: {reason}")
+            return self._broker_failed(f"Le broker MQTT a refusé la connexion : {reason}")
         client.subscribe(self.base + "/#", qos=1)
         self.broker, self.broker_error = "connected", None
         self._send("ping")
@@ -94,12 +94,12 @@ class DeviceLink:
         with self.lock:
             self.broker, self.device["state"] = "connecting", "offline"
             if self.recording["via"] == "iot" and self.recording["state"] in ("starting", "recording"):
-                self._lost("The connection to the MQTT broker was lost")
+                self._lost("La connexion au broker MQTT a été perdue")
         self._changed()
 
     def _send(self, action, session=None):
         if not self.client or self.broker != "connected":
-            raise RuntimeError("The MQTT broker is not connected")
+            raise RuntimeError("Le broker MQTT n’est pas connecté")
         self.client.publish(self.base + "/cmd", json.dumps({"id": uuid.uuid4().hex[:8], "action": action, "session": session or ""}), qos=1)
 
     # ------------------------------------------------ messages from the device
@@ -159,18 +159,18 @@ class DeviceLink:
                     r["device_ok"] = False
                     self._finish()
                 elif state == "idle" and r["state"] == "recording":
-                    self._stop_camera("The device stopped the recording")
+                    self._stop_camera("L’appareil a arrêté l’enregistrement")
                 elif state == "offline" and r["state"] in ("starting", "recording"):
-                    self._lost("The device went offline during the recording")
+                    self._lost("L’appareil s’est déconnecté pendant l’enregistrement")
         if before != state and store.get("notifications.devices") and "offline" in (before, state):
-            create_alert("info", "Device connected" if state != "offline" else "Device disconnected", "Wokwi / ESP32", "device")
+            create_alert("info", "Appareil connecté" if state != "offline" else "Appareil déconnecté", "Wokwi / ESP32", "device")
             events.publish("alert")
         self._changed()
 
     def _allowed(self):
         if store.get("iot.allow_camera"):
             return True
-        create_alert("warning", "Camera request blocked", "The device asked for the camera. Allow it in Settings, IoT devices.", "device")
+        create_alert("warning", "Demande de caméra bloquée", "L’appareil a demandé la caméra. Autorisez-le dans Paramètres, IoT et Wokwi.", "device")
         events.publish("alert")
         return False
 
@@ -201,7 +201,7 @@ class DeviceLink:
                 try:
                     self.begin("iot")
                 except RuntimeError as exc:
-                    create_alert("error", "Recording could not start", str(exc), "device")
+                    create_alert("error", "L’enregistrement n’a pas pu démarrer", str(exc), "device")
                     events.publish("alert")
         elif self.recording["state"] == "recording":
             self.end()
@@ -211,18 +211,18 @@ class DeviceLink:
         """Starts a recording. via='iot': the device must acknowledge first; via='local': this computer's camera only."""
         with self.lock:
             if self.recording["state"] != "idle":
-                raise RuntimeError("A recording is already in progress")
+                raise RuntimeError("Un enregistrement est déjà en cours")
             host = host or events.capture_host()
             if not host:
-                raise RuntimeError("Open EduVision AI in your browser: it provides the camera")
+                raise RuntimeError("Ouvrez EduVision AI dans votre navigateur : il fournit la caméra")
             if via == "iot":
                 s = self.status()
                 if s["broker"] != "connected":
-                    raise RuntimeError("The IoT link is not connected")
+                    raise RuntimeError("La liaison IoT n’est pas connectée")
                 if s["device"] == "offline":
-                    raise RuntimeError("The device is offline. Start the Wokwi simulation first.")
+                    raise RuntimeError("L’appareil est hors ligne. Démarrez d’abord la simulation Wokwi.")
                 if s["device_legacy"]:
-                    raise RuntimeError("The simulation runs the old sketch, which cannot receive commands. Update it from hardware/wokwi/sketch.ino.")
+                    raise RuntimeError("La simulation utilise l’ancien programme, qui ne peut pas recevoir d’ordres. Mettez-la à jour avec hardware/wokwi/sketch.ino.")
             session = f"rec_{uuid.uuid4().hex[:10]}"
             self._attempt += 1
             self.recording = {"state": "starting", "session": session, "via": via, "started_at": None, "camera": False, "device_ok": via != "iot",
@@ -235,26 +235,26 @@ class DeviceLink:
                     raise
             else:
                 events.publish("capture_command", host, action="start", session=session)
-            self._arm("The camera did not start in time" if via != "iot" else "The device did not confirm the start in time")
+            self._arm("La caméra n’a pas démarré à temps" if via != "iot" else "L’appareil n’a pas confirmé le départ à temps")
         self._changed()
         return session
 
     def _confirm(self):
         """The device has acknowledged: now the camera may start."""
         events.publish("capture_command", self.recording["host"], action="start", session=self.recording["session"])
-        self._arm("The camera did not start in time")
+        self._arm("La caméra n’a pas démarré à temps")
 
     def camera(self, session, state, error=None):
         """Report from the window that drives the camera: recording, stopped or error."""
         with self.lock:
             r = self.recording
             if session != r["session"]:
-                raise LookupError("This recording is no longer active")
+                raise LookupError("Cet enregistrement n’est plus actif")
             if state == "recording" and r["state"] == "starting":
                 self._disarm()
                 r.update(state="recording", camera=True, started_at=time.time())
             elif state == "error":
-                self._fail(error or "The camera reported an error")
+                self._fail(error or "La caméra a signalé une erreur")
             elif state == "stopped":
                 r["camera"] = False
                 if r["state"] == "recording":     # stopped from the camera side: tell the device
@@ -279,7 +279,7 @@ class DeviceLink:
             try:
                 self._send("stop", self.recording["session"])
             except RuntimeError as exc:
-                self.recording["error"] = f"The device could not be told to stop: {exc}"
+                self.recording["error"] = f"L’ordre d’arrêt n’a pas pu être envoyé à l’appareil : {exc}"
                 self.recording["device_ok"] = False
 
     def _stop_camera(self, note):
@@ -288,7 +288,7 @@ class DeviceLink:
         if note:
             r["error"] = note
         events.publish("capture_command", r["host"], action="stop", session=r["session"])
-        self._arm("The device did not confirm the stop")
+        self._arm("L’appareil n’a pas confirmé l’arrêt")
 
     def _finish(self):
         """Idle again once the camera has stopped and the device (if any) has confirmed."""
@@ -303,8 +303,8 @@ class DeviceLink:
         r = self.recording
         if r["state"] == "recording":
             r["device_ok"] = False
-            self._stop_camera(message + ". The recording made so far was saved.")
-            create_alert("warning", "Recording interrupted", message, "device")
+            self._stop_camera(message + ". L’enregistrement fait jusque-là est conservé.")
+            create_alert("warning", "Enregistrement interrompu", message, "device")
             events.publish("alert")
         else:
             self._fail(message)
@@ -355,7 +355,7 @@ class DeviceLink:
                 if r["state"] == "idle" or r.get("host") != client or events.connected(client):
                     return
                 session = r["session"]
-                self._fail("The window that was recording has been closed")
+                self._fail("La fenêtre qui enregistrait a été fermée")
             self._changed()
             from backend.services import intake
             try:
@@ -370,14 +370,14 @@ class DeviceLink:
     def test(self):
         """Sends a ping and waits for the device to answer."""
         if not self.client or self.broker != "connected":
-            raise RuntimeError(self.broker_error or "The MQTT broker is not connected")
+            raise RuntimeError(self.broker_error or "Le broker MQTT n’est pas connecté")
         asked = time.time()
         self._send("ping")
         while time.time() - asked < 6:
             if self.device["seen"] > asked:
                 return round((self.device["seen"] - asked) * 1000)
             time.sleep(0.1)
-        raise RuntimeError("The broker answers, but no device replied. Is the Wokwi simulation running with the current sketch?")
+        raise RuntimeError("Le broker répond, mais aucun appareil n’a répondu. La simulation Wokwi est-elle démarrée avec le programme actuel ?")
 
 
 link = DeviceLink()

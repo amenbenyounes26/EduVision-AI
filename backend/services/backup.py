@@ -51,7 +51,7 @@ def restore(archive):
     """Replaces the current data. The current state is backed up first and its path returned."""
     with db() as c:
         if c.execute("SELECT 1 FROM jobs WHERE status='running'").fetchone():
-            raise ValueError("Files are still being processed. Try again when it is finished.")
+            raise ValueError("Des fichiers sont encore en cours de traitement. Réessayez quand ce sera terminé.")
     prefixes = {f"storage/{name}/" for name in FOLDERS}
     with tempfile.TemporaryDirectory(prefix="eduvision_restore_", dir=DATA_DIR) as temp:
         payload = Path(temp)
@@ -63,22 +63,22 @@ def restore(archive):
                         continue
                     target = (payload / name).resolve()
                     if not target.is_relative_to(payload.resolve()):
-                        raise ValueError("This archive contains an invalid path")
+                        raise ValueError("Cette archive contient un chemin invalide")
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with z.open(info) as src, open(target, "wb") as dst:
                         shutil.copyfileobj(src, dst)
         except zipfile.BadZipFile:
-            raise ValueError("This is not a valid ZIP archive") from None
+            raise ValueError("Ce fichier n’est pas une archive ZIP valide") from None
         restored = payload / DB_NAME
         if not restored.is_file():
-            raise ValueError("This archive is not an EduVision backup (no database inside)")
+            raise ValueError("Cette archive n’est pas une sauvegarde EduVision (base de données absente)")
         try:
             with closing(sqlite3.connect(restored)) as check:
                 if check.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or not check.execute(
                         "SELECT 1 FROM sqlite_master WHERE name='sessions'").fetchone():
-                    raise ValueError("The database in this archive is damaged")
+                    raise ValueError("La base de données de cette archive est endommagée")
         except sqlite3.DatabaseError:
-            raise ValueError("The database in this archive is damaged") from None
+            raise ValueError("La base de données de cette archive est endommagée") from None
         safety = create("before_restore")
         with closing(sqlite3.connect(restored)) as source, closing(sqlite3.connect(DB_PATH)) as dest:
             source.backup(dest)
@@ -92,6 +92,6 @@ def restore(archive):
     clear_cache()
     init_db()
     jobs.enqueue("reindex")
-    create_alert("success", "Backup restored", f"The previous data was saved in {safety.name}.")
+    create_alert("success", "Sauvegarde restaurée", f"Les données précédentes sont conservées dans {safety.name}.")
     events.publish("reload")
     return safety

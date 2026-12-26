@@ -31,7 +31,9 @@ _exhausted = {}  # modèle -> instant où sa limite journalière se libère
 
 class GroqError(RuntimeError):
     def __init__(self, status, message):
-        super().__init__(f"Groq HTTP {status} : {message[:300]}")
+        known = {401: "La clé d’IA est refusée. Vérifiez-la dans les paramètres.", 403: "Le fournisseur d’IA a refusé l’accès.",
+                 413: "Le contenu est trop long pour l’IA.", 429: "La limite du fournisseur d’IA est atteinte. Réessayez plus tard."}
+        super().__init__(known.get(status, "Le fournisseur d’IA a renvoyé une erreur.") + f" (HTTP {status}) {'' if status in known else message[:300]}".rstrip())
         self.status = status
         self.message = message
 
@@ -50,7 +52,7 @@ def _daily_wait(message):
 def _request(path, timeout, **kwargs):
     key = store.api_key()
     if not key:
-        raise RuntimeError("No AI key configured. Add it in Settings, AI provider.")
+        raise RuntimeError("Aucune clé d’IA configurée. Ajoutez-la dans Paramètres, Fournisseur d’IA.")
     url = store.get("ai.base_url").rstrip("/") + path
     method = "GET" if path == "/models" else "POST"
     online.count_ai()
@@ -61,7 +63,7 @@ def _request(path, timeout, **kwargs):
             message = response.json().get("error", {}).get("message", response.text)
         except ValueError:
             message = response.text
-        raise GroqError(response.status_code, re.sub(r"organization `?org_\w+`?", "this account", str(message)))
+        raise GroqError(response.status_code, re.sub(r"organization `?org_\w+`?", "ce compte", str(message)))
     return response
 
 
@@ -136,7 +138,7 @@ def ask_json(prompt, max_tokens=CHAT_MAX_TOKENS):
 def parse_json(raw):
     match = re.search(r"[\[{].*[\]}]", raw or "", re.DOTALL)
     if not match:
-        raise ValueError("The AI did not return structured data")
+        raise ValueError("L’IA n’a pas renvoyé de données structurées")
     return json.loads(match.group(0))
 
 
@@ -157,7 +159,7 @@ def stream_chat(messages, max_tokens=CHAT_MAX_TOKENS):
                 return
             event = json.loads(data)
             if event.get("error"):
-                raise GroqError(500, event["error"].get("message", "stream interrupted"))
+                raise GroqError(500, event["error"].get("message", "flux interrompu"))
             piece = ((event.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
             # Some models (qwen) stream their reasoning first: it is not part of the answer.
             if "<think>" in piece:

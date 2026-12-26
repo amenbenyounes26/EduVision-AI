@@ -51,7 +51,7 @@ function Toasts() {
     ${list.map((t) => html`<div class=${cx('toast glass', t.kind)} key=${t.id}>
       <${Icon} name=${{ ok: 'circle-check', error: 'circle-alert', info: 'info' }[t.kind]} /><div class="grow">${t.text}</div>
       ${t.action && html`<${Button} size="small" onClick=${() => { t.action.run(); dropToast(t.id); }}>${t.action.label}<//>`}
-      <button class="plain" aria-label="Dismiss" onClick=${() => dropToast(t.id)}><${Icon} name="x" size=${15} /></button></div>`)}
+      <button class="plain" aria-label="Ignorer" onClick=${() => dropToast(t.id)}><${Icon} name="x" size=${15} /></button></div>`)}
   </div>`;
 }
 
@@ -84,28 +84,28 @@ function Modal({ modal, top }) {
   return html`<div class="backdrop" onMouseDown=${(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.down = '1'; }}
       onMouseUp=${(e) => { if (e.target === e.currentTarget && e.currentTarget.dataset.down) modal.close(); delete e.currentTarget.dataset.down; }} onKeyDown=${keys}>
     <div class=${cx('modal glass', modal.size)} ref=${box} role="dialog" aria-modal="true" aria-label=${modal.title} tabindex="-1">
-      ${modal.title && html`<header class="modal-head"><h2>${modal.title}</h2><${Button} kind="ghost" icon="x" tip="Close" onClick=${modal.close} /></header>`}
+      ${modal.title && html`<header class="modal-head"><h2>${modal.title}</h2><${Button} kind="ghost" icon="x" tip="Fermer" onClick=${modal.close} /></header>`}
       <${Body} close=${modal.close} />
     </div></div>`;
 }
 
-export function confirm({ title, text, action = 'Delete', danger = true }) {
+export function confirm({ title, text, action = 'Supprimer', danger = true }) {
   return new Promise((resolve) => {
     let answer = false;
     openModal(({ close }) => html`<div class="modal-body"><p>${text}</p></div><footer class="modal-foot">
-      <${Button} onClick=${close}>Cancel<//><${Button} kind=${danger ? 'danger' : 'primary'} autofocus onClick=${() => { answer = true; close(); }}>${action}<//></footer>`,
+      <${Button} onClick=${close}>Annuler<//><${Button} kind=${danger ? 'danger' : 'primary'} autofocus onClick=${() => { answer = true; close(); }}>${action}<//></footer>`,
     { title, size: 'narrow', onClose: () => resolve(answer) });
   });
 }
 
 /** Small form with one text field. `save` may throw: the dialog stays open and shows why. */
-export function promptText({ title, label, value = '', action = 'Save', save }) {
+export function promptText({ title, label, value = '', action = 'Enregistrer', save }) {
   openModal(({ close }) => {
     const [text, setText] = useState(value);
     const [run, busy, error] = useSubmit(async () => { await save(text.trim()); close(); });
     return html`<form onSubmit=${run}><div class="modal-body"><${Field} label=${label} error=${error}>
       <input class="input" value=${text} onInput=${(e) => setText(e.target.value)} onFocus=${(e) => e.target.select()} /><//></div>
-      <footer class="modal-foot"><${Button} onClick=${close}>Cancel<//><${Button} kind="primary" type="submit" busy=${busy} disabled=${!text.trim()}>${action}<//></footer></form>`;
+      <footer class="modal-foot"><${Button} onClick=${close}>Annuler<//><${Button} kind="primary" type="submit" busy=${busy} disabled=${!text.trim()}>${action}<//></footer></form>`;
   }, { title, size: 'narrow' });
 }
 
@@ -155,26 +155,26 @@ function Menu({ data }) {
   return html`<div class="menu-layer" onMouseDown=${(e) => e.target === e.currentTarget && closeMenu()} onContextMenu=${(e) => { e.preventDefault(); closeMenu(); }}>
     <div class="menu glass" ref=${box} role="menu" onKeyDown=${keys} style=${data.width ? `min-width:${data.width}px` : ''}>
       ${data.title && html`<div class="menu-title">${data.title}</div>`}
-      ${long && html`<input class="input" placeholder="Filter" value=${filter} onInput=${(e) => setFilter(e.target.value)} />`}
+      ${long && html`<input class="input" placeholder="Filtrer" value=${filter} onInput=${(e) => setFilter(e.target.value)} />`}
       <div class="menu-items">${shown.map((x) => (x ? html`<button type="button" role="menuitem" class=${cx(x.danger && 'danger', x.checked && 'checked')} disabled=${x.disabled}
         onClick=${() => { closeMenu(); x.run(); }}>
         ${x.dot ? html`<${Dot} color=${x.dot} />` : x.icon && html`<${Icon} name=${x.icon} size=${16} />`}<span class="grow clip">${x.label}</span>
         ${x.hint && html`<span class="muted small">${x.hint}</span>`}${x.checked && html`<${Icon} name="check" size=${15} />`}</button>` : html`<hr />`))}
-        ${!shown.length && html`<div class="menu-title">No match</div>`}</div>
+        ${!shown.length && html`<div class="menu-title">Aucun résultat</div>`}</div>
     </div></div>`;
 }
 
-export function Select({ value, options, onChange, placeholder = 'Choose', class: c, disabled, label }) {
+export function Select({ value, options, onChange, placeholder = 'Choisir', class: c, disabled, label }) {
   const chosen = options.find((o) => o.value === value);
   return html`<button type="button" class=${cx('select', c)} disabled=${disabled} aria-haspopup="menu" aria-label=${label}
     onClick=${(e) => openMenu(e, options.map((o) => ({ ...o, checked: o.value === value, run: () => onChange(o.value) })))}>
     ${chosen?.dot && html`<${Dot} color=${chosen.dot} />`}<span class=${cx('grow clip', !chosen && 'muted')}>${chosen ? chosen.label : placeholder}</span><${Icon} name="chevrons-up-down" size=${15} /></button>`;
 }
-export const courseOptions = (none = 'Not assigned') => [...(none ? [{ value: null, label: none, icon: 'circle-dashed' }] : []),
+export const courseOptions = (none = 'Non classé') => [...(none ? [{ value: null, label: none, icon: 'circle-dashed' }] : []),
   ...courses.get().map((c) => ({ value: c.id, label: c.name, dot: c.color }))];
 export function CourseSelect({ value, onChange, none, ...rest }) {
   courses.use();
-  return html`<${Select} label="Course" value=${value ?? null} options=${courseOptions(none)} onChange=${onChange} placeholder="Choose a course" ...${rest} />`;
+  return html`<${Select} label="Cours" value=${value ?? null} options=${courseOptions(none)} onChange=${onChange} placeholder="Choisissez un cours" ...${rest} />`;
 }
 
 // ------------------------------------------------------------ small pieces
@@ -183,7 +183,7 @@ export function CourseTag({ id }) {
   courses.use();
   const course = courseById(id);
   return course ? html`<span class="tag" style=${`--tag:${course.color}`}><${Dot} color=${course.color} /><span class="clip">${course.name}</span></span>`
-    : html`<span class="tag none"><${Icon} name="circle-dashed" size=${12} /><span>No course</span></span>`;
+    : html`<span class="tag none"><${Icon} name="circle-dashed" size=${12} /><span>Aucun cours</span></span>`;
 }
 export const Badge = ({ tone = '', icon, children }) => html`<span class=${cx('badge', tone)}>${icon && html`<${Icon} name=${icon} size=${13} />`}${children}</span>`;
 export const Progress = ({ value }) => html`<div class=${cx('progress', value === undefined && 'moving')} role="progressbar" aria-valuenow=${value}><i style=${value === undefined ? '' : `width:${value}%`} /></div>`;
@@ -193,13 +193,13 @@ export function ClassHint({ item }) {
   if (!item.class_method || item.class_method === 'manual') return null;
   const sure = item.class_confidence >= 0.7;
   return html`<span class=${cx('class-hint', !sure && 'warn')} data-tip=${item.class_reason}>
-    <${Icon} name=${sure ? 'sparkles' : 'circle-help'} size=${13} />${sure ? 'Filed automatically' : 'Please confirm the course'}</span>`;
+    <${Icon} name=${sure ? 'sparkles' : 'circle-help'} size=${13} />${sure ? 'Classé automatiquement' : 'Confirmez le cours'}</span>`;
 }
 
 const STATUS = {
-  received: ['', 'inbox', 'Not processed'], queued: ['busy', 'clock', 'Waiting'], processing: ['busy', 'loader', 'Processing'], preparing: ['busy', 'loader', 'Preparing'],
-  transcribing: ['busy', 'loader', 'Transcribing'], summarizing: ['busy', 'loader', 'Summarising'], review: ['warn', 'scan-text', 'To review'],
-  completed: ['ok', 'circle-check', 'PDF created'], ready: ['ok', 'circle-check', 'Ready'], error: ['error', 'circle-alert', 'Failed'],
+  received: ['', 'inbox', 'Non traité'], queued: ['busy', 'clock', 'En attente'], processing: ['busy', 'loader', 'Traitement en cours'], preparing: ['busy', 'loader', 'Préparation'],
+  transcribing: ['busy', 'loader', 'Transcription en cours'], summarizing: ['busy', 'loader', 'Résumé en cours'], review: ['warn', 'scan-text', 'À vérifier'],
+  completed: ['ok', 'circle-check', 'PDF créé'], ready: ['ok', 'circle-check', 'Prêt'], error: ['error', 'circle-alert', 'Échec'],
 };
 export function Status({ value, percent }) {
   const [tone, icon, label] = STATUS[value] || ['', 'circle', value];
@@ -209,9 +209,9 @@ export const isBusy = (s) => ['queued', 'processing', 'preparing', 'transcribing
 
 export const Empty = ({ icon, title, text, children }) => html`<div class="empty"><span class="empty-icon"><${Icon} name=${icon} size=${26} /></span>
   <h3>${title}</h3>${text && html`<p>${text}</p>`}${children && html`<div class="row center">${children}</div>`}</div>`;
-export const Failed = ({ error, retry }) => html`<${Empty} icon="cloud-off" title="This could not be loaded" text=${error.message}>
-  ${retry && html`<${Button} icon="rotate-cw" onClick=${retry}>Try again<//>`}<//>`;
-export const Skeleton = ({ rows = 4, height = 56, grid }) => html`<div class=${cx('skeletons', grid && 'card-grid')} aria-busy="true" aria-label="Loading">
+export const Failed = ({ error, retry }) => html`<${Empty} icon="cloud-off" title="Chargement impossible" text=${error.message}>
+  ${retry && html`<${Button} icon="rotate-cw" onClick=${retry}>Réessayer<//>`}<//>`;
+export const Skeleton = ({ rows = 4, height = 56, grid }) => html`<div class=${cx('skeletons', grid && 'card-grid')} aria-busy="true" aria-label="Chargement">
   ${Array.from({ length: rows }, (_, i) => html`<div class="skeleton" key=${i} style=${`height:${height}px`} />`)}</div>`;
 /** Loading, error and content of a useData result. */
 export const Load = ({ from, skeleton, children }) => (from.data !== undefined ? children(from.data) : from.error ? html`<${Failed} error=${from.error} retry=${from.reload} />` : skeleton || html`<${Skeleton} />`);
@@ -226,10 +226,10 @@ export const Toggle = ({ value, onChange, label, disabled }) => html`<button typ
 export const Segmented = ({ value, options, onChange, label }) => html`<div class="segmented" role="tablist" aria-label=${label}>
   ${options.map((o) => html`<button type="button" role="tab" key=${o.value} aria-selected=${o.value === value} data-tip=${o.tip} aria-label=${o.tip} class=${o.value === value ? 'on' : ''} onClick=${() => onChange(o.value)}>
     ${o.icon && html`<${Icon} name=${o.icon} size=${15} />`}${o.label && html`<span>${o.label}</span>`}${o.count > 0 && html`<span class="count">${o.count}</span>`}</button>`)}</div>`;
-export function SearchBox({ value, onValue, placeholder = 'Search' }) {
+export function SearchBox({ value, onValue, placeholder = 'Rechercher' }) {
   return html`<div class="searchbox"><${Icon} name="search" size=${16} /><input value=${value} placeholder=${placeholder} aria-label=${placeholder} onInput=${(e) => onValue(e.target.value)}
     onKeyDown=${(e) => e.key === 'Escape' && value && (e.stopPropagation(), onValue(''))} />
-    ${value && html`<button class="plain" aria-label="Clear" onClick=${() => onValue('')}><${Icon} name="x" size=${14} /></button>`}</div>`;
+    ${value && html`<button class="plain" aria-label="Effacer" onClick=${() => onValue('')}><${Icon} name="x" size=${14} /></button>`}</div>`;
 }
 
 /** Highlights the searched words. */
@@ -249,9 +249,9 @@ export function pickFiles(accept, multiple = true) {
   });
 }
 /** Turns its content into a drop target. */
-export function DropArea({ onFiles, label = 'Drop to add', children, class: c }) {
+export function DropArea({ onFiles, label = 'Déposez pour ajouter', children, class: c }) {
   const [over, setOver] = useState(0);
-  const has = (e) => e.dataTransfer?.types.includes('Files');
+  const has = (e) => e.dataTransfer?.types.includes('Fichiers');
   return html`<div class=${cx('droparea', c, over > 0 && 'over')} onDragEnter=${(e) => has(e) && setOver((n) => n + 1)} onDragLeave=${(e) => has(e) && setOver((n) => n - 1)}
     onDragOver=${(e) => has(e) && e.preventDefault()} onDrop=${(e) => { if (!has(e)) return; e.preventDefault(); e.stopPropagation(); setOver(0); onFiles([...e.dataTransfer.files]); }}>
     ${children}${over > 0 && html`<div class="drop-hint"><${Icon} name="download" size=${26} /><span>${label}</span></div>`}</div>`;
@@ -262,7 +262,7 @@ export async function sendAll(files, send) {
   for (const file of files) {
     try { added.push(await send(file)); } catch (error) { toast.error(new Error(`${file.name}: ${error.message}`)); }
   }
-  if (added.length) toast.ok(`${plural(added.length, 'file')} added`);
+  if (added.length) toast.ok(`${plural(added.length, 'fichier ajouté', 'fichiers ajoutés')}`);
   return added;
 }
 export const download = (url) => { const a = Object.assign(document.createElement('a'), { href: url, download: '' }); document.body.append(a); a.click(); a.remove(); };
@@ -271,9 +271,9 @@ export async function copyText(text) {
     const area = Object.assign(document.createElement('textarea'), { value: text });
     document.body.append(area); area.select();
     const done = document.execCommand('copy'); area.remove();
-    if (!done) { toast.error(new Error('Copy was refused by the system')); return; }
+    if (!done) { toast.error(new Error('Le système a refusé la copie')); return; }
   }
-  toast.ok('Copied');
+  toast.ok('Copié');
 }
 
 // ------------------------------------------------------------ tooltip and layers

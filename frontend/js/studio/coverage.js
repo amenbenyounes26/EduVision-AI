@@ -20,15 +20,15 @@ export function boardCoverage(cameraMatrix, { fov, aspect, range }, corners) {
   const normal = corners[1].clone().sub(corners[0]).cross(corners[3].clone().sub(corners[0])).normalize(), toEye = eye.clone().sub(centre);
   const distance = toEye.length(), angle = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(normal.dot(toEye) / (distance || 1), -1, 1)));
   const none = (reason) => ({ fraction: 0, polygon: [], distance, angle, cut: [], reason });
-  if (angle >= 90) return none('The camera is behind the board');
+  if (angle >= 90) return none('La caméra est derrière le tableau');
   let polygon = corners.map((c, i) => ({ p: c.clone().applyMatrix4(toCamera), u: [0, 1, 1, 0][i], v: [0, 0, 1, 1][i] }));
-  for (const side of [(p) => p.z - 0.05, (p) => p.z * tw - p.x, (p) => p.z * tw + p.x, (p) => p.z * th - p.y, (p) => p.z * th + p.y]) { polygon = clip(polygon, side); if (!polygon.length) return none('The board is outside the field of view'); }
+  for (const side of [(p) => p.z - 0.05, (p) => p.z * tw - p.x, (p) => p.z * tw + p.x, (p) => p.z * th - p.y, (p) => p.z * th + p.y]) { polygon = clip(polygon, side); if (!polygon.length) return none('Le tableau est hors du champ de vision'); }
   const uv = polygon.map((x) => [x.u, x.v]);
   const fraction = Math.min(1, Math.abs(uv.reduce((s, [u, v], i) => { const [a, b] = uv[(i + 1) % uv.length]; return s + u * b - a * v; }, 0)) / 2);
   const us = uv.map((p) => p[0]), vs = uv.map((p) => p[1]), cut = [];
   if (Math.min(...us) > 0.005) cut.push('left'); if (Math.max(...us) < 0.995) cut.push('right'); if (Math.max(...vs) < 0.995) cut.push('top'); if (Math.min(...vs) > 0.005) cut.push('bottom');
   if (!cut.length && fraction < 0.995) cut.push('corner');
-  return { fraction, polygon: uv, distance, angle, cut, reason: distance > range ? 'The board is farther than the chosen range' : null };
+  return { fraction, polygon: uv, distance, angle, cut, reason: distance > range ? 'Le tableau est plus loin que la portée choisie' : null };
 }
 
 export function insidePolygon([x, y], polygon) {

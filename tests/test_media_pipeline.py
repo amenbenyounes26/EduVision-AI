@@ -77,7 +77,7 @@ def test_capture_to_reviewed_pdf(api):
     assert api("GET", f"captures/{cid}")["status"] == "completed"
     pdf = pypdfium2.PdfDocument(api("GET", f"documents/{doc}/file").data)
     text = "".join(p.get_textpage().get_text_range() for p in pdf)
-    for expected in ("Thalès", "Géométrie", "14/12/2026", "corrigé", "Captured whiteboard"):
+    for expected in ("Thalès", "Géométrie", "14/12/2026", "corrigé", "Tableau capturé"):
         assert expected in text
     assert api("POST", f"captures/{cid}/pdf", 201, json={"include_image": False})["document_id"] == doc     # replaced, not duplicated
     assert len(api("GET", "documents")["documents"]) == 1
@@ -255,7 +255,7 @@ def test_invalid_lecture_files(api, tmp_path):
     rid = api.upload("recordings", silent, "muet.mp4")["id"]
     api.run_jobs()
     rec = api("GET", f"recordings/{rid}")
-    assert rec["status"] == "ready" and rec["error"] == "This video has no sound"
+    assert rec["status"] == "ready" and rec["error"] == "Cette vidéo n’a pas de son"
 
 
 def test_long_lecture_is_summarised_in_parts(api, monkeypatch):

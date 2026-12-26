@@ -42,7 +42,7 @@ def _extract_with_tesseract(path):
 
     command = tesseract_path()
     if not command:
-        raise RuntimeError("Tesseract is not installed")
+        raise RuntimeError("Tesseract n’est pas installé")
     pytesseract.pytesseract.tesseract_cmd = command
 
     best_text, best_conf, best_score = "", 0.0, -1.0
@@ -93,7 +93,7 @@ def read_board(path):
     try:
         ocr_text, ocr_conf = _extract_with_tesseract(path)
         if ocr_text and not ocr_is_unusable(ocr_text, ocr_conf) and not _FORMULA.search(ocr_text):
-            return ocr_text, f"Tesseract, {ocr_conf:.0f}% confidence"
+            return ocr_text, f"Tesseract, confiance de {ocr_conf:.0f} %"
     except Exception as exc:
         ocr_error = str(exc)
 
@@ -101,16 +101,16 @@ def read_board(path):
         from .ai_client import analyze_image
         text = (analyze_image(path) or "").strip()
         if text:
-            return text, "AI vision"
-        ai_error = "empty answer"
+            return text, "l’IA"
+        ai_error = "réponse vide"
     except Exception as exc:
         ai_error = str(exc)
 
     if ocr_text and len("".join(ocr_text.split())) >= 8:
-        return ocr_text, f"Tesseract, {ocr_conf:.0f}% confidence (AI vision unavailable: {ai_error})"
+        return ocr_text, f"Tesseract, confiance de {ocr_conf:.0f} % (IA indisponible : {ai_error})"
     if ocr_error:
-        raise RuntimeError(f"Text recognition failed. Tesseract: {ocr_error}. AI vision: {ai_error}")
-    raise RuntimeError(f"No text recognised. Check focus, framing and light. (AI vision: {ai_error})")
+        raise RuntimeError(f"La lecture du texte a échoué. Tesseract : {ocr_error}. IA : {ai_error}")
+    raise RuntimeError(f"Aucun texte reconnu. Vérifiez la netteté, le cadrage et la lumière. (IA : {ai_error})")
 
 
 def extract_text(path):

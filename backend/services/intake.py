@@ -23,7 +23,7 @@ class Duplicate(ValueError):
 
 def session_id(value=None):
     if value and not SESSION.fullmatch(value):
-        raise ValueError("Invalid session")
+        raise ValueError("Session invalide")
     return value or f"s_{uuid.uuid4().hex[:12]}"
 
 
@@ -34,7 +34,7 @@ def moment(value):
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone().isoformat(timespec="seconds")
     except ValueError:
-        raise ValueError("Invalid date") from None
+        raise ValueError("Date invalide") from None
 
 
 def _digest(path):
@@ -48,7 +48,7 @@ def _refuse_duplicate(path, table):
         row = c.execute(f"SELECT t.title FROM media m JOIN {table} t ON t.media_id=m.id WHERE m.sha256=? LIMIT 1", (digest,)).fetchone()
     if row:
         path.unlink()
-        raise Duplicate(f"This file is already in the library: {row['title']}")
+        raise Duplicate(f"Ce fichier est déjà dans la bibliothèque : {row['title']}")
     return digest
 
 
@@ -75,7 +75,7 @@ def image(upload, source="upload", session=None, when=None, title=None, subject_
         taken = _taken_at(path)
     except Exception:
         path.unlink()
-        raise ValueError("This file is not a valid image") from None
+        raise ValueError("Ce fichier n’est pas une image valide") from None
     digest = _refuse_duplicate(path, "captures")
     media = add_media(sid, "image", path, digest, Path(upload.filename).name)
     return captures.register(media, source, moment(when) or taken, title, subject_id)
@@ -106,7 +106,7 @@ def device_audio(session, data):
     try:
         recordings.probe(path)
         media = add_media(session, "audio", path, _refuse_duplicate(path, "recordings"), path.name)
-        recordings.register(media, "audio", "device", title=f"Device recording {datetime.now():%d/%m/%Y %H:%M}")
+        recordings.register(media, "audio", "device", title=f"Enregistrement de l’appareil {datetime.now():%d/%m/%Y %H:%M}")
     except Exception as exc:
         path.unlink(missing_ok=True)
         log.warning("Device audio ignored: %s", exc)
@@ -121,7 +121,7 @@ def live_piece(session, position, data):
     if position < size:
         return size          # already received
     if position > size:
-        raise ValueError(f"A piece of the recording is missing (expected {size}, received {position})")
+        raise ValueError(f"Il manque un morceau de l’enregistrement (attendu {size}, reçu {position})")
     with open(path, "ab") as f:
         f.write(data)
     return size + len(data)
@@ -130,17 +130,17 @@ def live_piece(session, position, data):
 def live_finish(session, started=None, source="camera"):
     path = LIVE / f"{session_id(session)}.webm"
     if not path.is_file():
-        raise LookupError("Nothing was recorded")
+        raise LookupError("Rien n’a été enregistré")
     try:
         _, has_video, _ = recordings.probe(path)
     except ValueError:
         path.unlink()
-        raise ValueError("The recording was too short to be readable") from None
+        raise ValueError("L’enregistrement est trop court pour être lisible") from None
     kind = "video" if has_video else "audio"
     target = files.unique((VIDEO_DIR if has_video else AUDIO_DIR) / session, "lecture.webm")
     shutil.move(path, target)
     when = moment(started) or datetime.fromtimestamp(target.stat().st_mtime).astimezone().isoformat(timespec="seconds")
-    title = f"Lecture {datetime.fromisoformat(when):%d/%m/%Y %H:%M}"
+    title = f"Enregistrement {datetime.fromisoformat(when):%d/%m/%Y %H:%M}"
     return recordings.register(add_media(session, kind, target, _digest(target), target.name), kind, source, when, title)
 
 

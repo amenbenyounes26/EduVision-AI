@@ -10,15 +10,15 @@ const close = () => { try { localStorage.setItem(key(), '1'); } catch { /* stora
 export const startTour = () => step.set(0);
 
 const STEPS = [
-  { title: 'Welcome to EduVision AI', text: 'This tour shows what to test and where to click. It takes about two minutes, and you can use the page while it is open.' },
-  { path: roomPath, at: '.studio-view .canvas', title: 'The connected classroom', text: 'The room is furnished. The ESP32, the camera, the microphone, the buttons and the lights are on the teacher’s desk. Drag to turn the view, scroll to come closer.' },
-  { path: roomPath, at: '.test-panel iframe', title: 'Start the simulation', text: 'Press the green play button of Wokwi. The board connects in less than a minute.', done: (b) => b.online && 'The ESP32 is online' },
-  { path: roomPath, at: '.test-panel', title: 'Press the buttons of the board', text: 'In Wokwi, the green button starts a recording: the blue light turns on. The red button takes a picture: the red light flashes. If the text window hides them, close it with the arrow in its corner. They never turn on your camera or microphone.', done: (b) => (b.record || b.photo) && 'The board answered' },
-  { path: 'overview', at: '.quick button:nth-child(2)', title: 'Record a voice message', text: 'Allow the microphone, speak, then send. The message is written out and summarised.' },
-  { path: 'documents', at: 'main.page', title: 'Add a document', text: 'Add a course file here, 4 MB at most. The assistant can then answer from it.' },
-  { path: 'assistant', at: '.composer', title: 'Ask the assistant', text: 'Ask a question about the document. The answer shows its sources.' },
-  { path: null, at: '.nav a[href="#/capture"]', title: 'Read a whiteboard', text: 'Smart Capture takes a picture of a board with your camera, reads its text and makes a PDF. The camera asks for your permission first.' },
-  { path: null, at: '.avatar', title: 'The rest is yours', text: 'Add courses, change the appearance, move the furniture: this space is private. This menu opens the tour again.' },
+  { title: 'Bienvenue dans EduVision AI', text: 'Cette visite montre quoi tester et où cliquer. Elle dure environ deux minutes, et la page reste utilisable pendant ce temps.' },
+  { path: roomPath, at: '.studio-view .canvas', title: 'La salle connectée', text: 'La salle est meublée. L’ESP32, la caméra, le micro, les boutons et les LED sont sur le bureau de l’enseignant. Faites glisser pour tourner la vue, utilisez la molette pour vous approcher.' },
+  { path: roomPath, at: '.test-panel iframe', title: 'Démarrer la simulation', text: 'Appuyez sur le bouton vert de lecture de Wokwi. La carte se connecte en moins d’une minute.', done: (b) => b.online && 'L’ESP32 est en ligne' },
+  { path: roomPath, at: '.test-panel', title: 'Appuyer sur les boutons de la carte', text: 'Dans Wokwi, le bouton vert lance un enregistrement : la LED bleue s’allume. Le bouton rouge prend une photo : la LED rouge clignote. Si la fenêtre de texte les cache, fermez-la avec la flèche dans son coin. Ces boutons n’activent jamais votre caméra ni votre micro.', done: (b) => (b.record || b.photo) && 'La carte a répondu' },
+  { path: 'overview', at: '.quick button:nth-child(2)', title: 'Enregistrer un message vocal', text: 'Autorisez le micro, parlez, puis envoyez. Le message est transcrit et résumé.' },
+  { path: 'documents', at: 'main.page', title: 'Ajouter un document', text: 'Ajoutez ici un fichier de cours, 4 Mo au plus. L’assistant peut ensuite s’en servir pour répondre.' },
+  { path: 'assistant', at: '.composer', title: 'Interroger l’assistant', text: 'Posez une question sur le document. La réponse indique ses sources.' },
+  { path: null, at: '.nav a[href="#/capture"]', title: 'Lire un tableau', text: 'La capture intelligente photographie un tableau avec votre caméra, lit son texte et crée un PDF. La caméra demande d’abord votre autorisation.' },
+  { path: null, at: '.avatar', title: 'Le reste est à vous', text: 'Ajoutez des cours, changez l’apparence, déplacez les meubles : cet espace est privé. Ce menu permet de revoir la visite.' },
 ];
 
 /** Where the highlighted part is, or null when it is not on the page. */
@@ -61,9 +61,9 @@ export function Tour() {
   if (!now || page === 'home') return null;
   const [x, y] = place(spot, ...size), last = i === STEPS.length - 1, good = now.done?.(b);
   return html`<div class="tour">${spot ? html`<div class="tour-spot" style=${`left:${spot.x}px;top:${spot.y}px;width:${spot.w}px;height:${spot.h}px`} />` : html`<div class="tour-veil" />`}
-    <section class="tour-card" ref=${card} role="dialog" aria-label="Guided tour" style=${`left:${x}px;top:${y}px`}>
-      <header class="row"><h3 class="grow">${now.title}</h3><${Button} size="small" kind="ghost" icon="x" tip="Close the tour" onClick=${close} /></header>
-      <p aria-live="polite">${now.text}</p>${now.done && html`<p class=${cx('tour-done', good && 'on')}><${Icon} name=${good ? 'circle-check' : 'circle'} size=${16} />${good || 'Waiting for you to try it'}</p>`}
-      <footer class="row"><span class="small muted num grow">${i ? `${i} of ${STEPS.length - 1}` : ''}</span>${i ? html`<${Button} size="small" kind="ghost" onClick=${() => step.set(i - 1)}>Back<//>` : html`<${Button} size="small" kind="ghost" onClick=${close}>Skip<//>`}
-        <${Button} size="small" kind="primary" onClick=${() => (last ? close() : step.set(i + 1))}>${last ? 'Finish' : i ? 'Next' : 'Start the tour'}<//></footer></section></div>`;
+    <section class="tour-card" ref=${card} role="dialog" aria-label="Visite guidée" style=${`left:${x}px;top:${y}px`}>
+      <header class="row"><h3 class="grow">${now.title}</h3><${Button} size="small" kind="ghost" icon="x" tip="Fermer la visite" onClick=${close} /></header>
+      <p aria-live="polite">${now.text}</p>${now.done && html`<p class=${cx('tour-done', good && 'on')}><${Icon} name=${good ? 'circle-check' : 'circle'} size=${16} />${good || 'À vous d’essayer'}</p>`}
+      <footer class="row"><span class="small muted num grow">${i ? `${i} sur ${STEPS.length - 1}` : ''}</span>${i ? html`<${Button} size="small" kind="ghost" onClick=${() => step.set(i - 1)}>Retour<//>` : html`<${Button} size="small" kind="ghost" onClick=${close}>Passer<//>`}
+        <${Button} size="small" kind="primary" onClick=${() => (last ? close() : step.set(i + 1))}>${last ? 'Terminer' : i ? 'Suivant' : 'Commencer la visite'}<//></footer></section></div>`;
 }

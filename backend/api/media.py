@@ -216,7 +216,7 @@ def document_page(doc_id, page):
     pdf = pypdfium2.PdfDocument(str(files.absolute(documents.get(doc_id)["path"])))
     try:
         if not 0 <= page < len(pdf):
-            raise LookupError("This page does not exist")
+            raise LookupError("Cette page n’existe pas")
         buffer = io.BytesIO()
         pdf[page].render(scale=width / pdf.get_page_size(page)[0]).to_pil().convert("RGB").save(buffer, "WEBP", quality=88)
     finally:
@@ -228,7 +228,7 @@ def document_page(doc_id, page):
 def _folder_name():
     name = str(body().get("name") or "").strip()[:120]
     if not name:
-        raise ValueError("The folder needs a name")
+        raise ValueError("Le dossier doit avoir un nom")
     return name
 
 
@@ -244,7 +244,7 @@ def add_folder():
 def rename_folder(fid):
     with db() as c:
         if not c.execute("UPDATE folders SET name=? WHERE id=?", (_folder_name(), fid)).rowcount:
-            raise LookupError("Folder not found")
+            raise LookupError("Dossier introuvable")
     events.publish("documents")
     return jsonify(ok=True)
 
@@ -255,7 +255,7 @@ def delete_folder(fid):
     with db() as c:
         row = c.execute("SELECT parent_id FROM folders WHERE id=?", (fid,)).fetchone()
         if not row:
-            raise LookupError("Folder not found")
+            raise LookupError("Dossier introuvable")
         c.execute("UPDATE documents SET folder_id=? WHERE folder_id=?", (row["parent_id"], fid))
         c.execute("UPDATE folders SET parent_id=? WHERE parent_id=?", (row["parent_id"], fid))
         c.execute("DELETE FROM folders WHERE id=?", (fid,))
