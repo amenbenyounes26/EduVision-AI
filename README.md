@@ -21,11 +21,28 @@ Rien à installer : deux liens à ouvrir dans le navigateur.
 
 Ouvrir https://eduvision-ai-delta.vercel.app, cliquer sur **Enter my classroom**, puis se connecter avec un compte ou choisir **Continue as guest**. Chaque compte et chaque invité a son propre espace : cours, documents et réglages y sont enregistrés. L'espace d'un invité est supprimé après 14 jours sans visite.
 
+Le site s'ouvre directement sur la **salle 3D connectée** : la salle meublée à gauche, la simulation Wokwi et l'état de chaque appareil à droite. Le bouton **Test** ferme ou rouvre la simulation.
+
+![Salle 3D et simulation Wokwi à l'ouverture](docs/images/studio-3d.jpg)
+
+À la première visite, une **visite guidée** s'affiche en petites fenêtres et montre où cliquer, étape par étape :
+
+1. la salle connectée et ses appareils ;
+2. le démarrage de la simulation Wokwi ;
+3. les boutons de la carte : la visite confirme quand la carte répond ;
+4. le message vocal ;
+5. l'ajout d'un document ;
+6. une question à l'assistant ;
+7. la lecture d'un tableau ;
+8. le menu du profil.
+
+On peut la passer avec **Skip**, et la relancer à tout moment : menu du profil (en haut à droite), puis **Guided tour**.
+
 - **Overview** : **Record a voice message** enregistre un message vocal avec le micro. Il est transcrit et résumé dans **Lecture Recordings**
 - **My Courses**, **Timetable** et **Documents** : créer des cours, remplir l'emploi du temps, ajouter des fichiers (4 Mo au plus par fichier)
 - **AI Pedagogical Assistant** : poser une question sur un document ajouté. La réponse cite ses sources
 - **Smart Capture** : photographier un tableau avec la caméra de l'ordinateur. L'IA en lit le texte. Les vidéos filmées ici restent dans la page
-- **3D Classroom Studio** : une salle meublée et équipée est prête. **Test the devices** ouvre la simulation Wokwi à côté de la salle et montre l'état de chaque appareil
+- **3D Classroom Studio** : la salle connectée, que l'on peut réaménager. **Test the devices** ouvre la simulation Wokwi à côté de la salle
 - **Settings** : apparence, profil et compte
 
 ### 2. La simulation de l'ESP32

@@ -5,7 +5,7 @@ import { isDark, useElapsed } from '../shell.js';
 import { camera, startRecording, stopRecording, watchCamera, openCamera } from '../camera.js';
 import { LiveVideo } from './capture.js';
 import { TYPES, DEFAULT_CAMERA, newObject, newScene, newKit, uid } from '../studio/catalog.js';
-import { TestPanel } from '../studio/test.js';
+import { TestPanel, devicesOf } from '../studio/test.js';
 import { board, photoLight } from '../board.js';
 import { Viewport, loadModel, picture } from '../studio/viewport.js';
 import { letterPixels } from '../studio/coverage.js';
@@ -146,7 +146,7 @@ function RecordPanel({ close }) {
 
 // ------------------------------------------------------------ editor
 function Editor({ id, first, models, test }) {
-  const [name, setName] = useState(first.name), [scene, setScene] = useState(first.scene), [selected, setSelected] = useState(null), [saved, setSaved] = useState(true), [tool, setTool] = useState('translate'), [snap, setSnap] = useState(true), [grid, setGrid] = useState(true), [left, setLeft] = useState('library'), [record, setRecord] = useState(false), [testing, setTesting] = useState(!!test), [coverage, setCoverage] = useState(null), [large, setLarge] = useState(false), [failed, setFailed] = useState(null), [, redraw] = useState(0);
+  const [name, setName] = useState(first.name), [scene, setScene] = useState(first.scene), [selected, setSelected] = useState(null), [saved, setSaved] = useState(true), [tool, setTool] = useState('translate'), [snap, setSnap] = useState(true), [grid, setGrid] = useState(true), [left, setLeft] = useState('library'), [record, setRecord] = useState(false), [testing, setTesting] = useState(!!test || (ONLINE && devicesOf(first.scene.objects).length > 0)), [coverage, setCoverage] = useState(null), [large, setLarge] = useState(false), [failed, setFailed] = useState(null), [, redraw] = useState(0);
   const host = useRef(), view = useRef(), drag = useRef(), state = useRef(scene), past = useRef([]), future = useRef([]), copied = useRef(), frame = useRef(), lastKey = useRef([]), s = settings.use(), d = device.use(), b = board.use();
   const chosen = scene.objects.find((o) => o.id === selected);
 

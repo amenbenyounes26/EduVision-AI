@@ -217,6 +217,8 @@ window.addEventListener('hashchange', async () => {
   route.set(parse());
 });
 export const go = (path) => { location.hash = '#/' + path; };
+/** Address of the classroom prepared with the devices: where the online version opens. */
+export const roomPath = async () => { const { classrooms } = await api.get('classrooms'); const room = classrooms.find((c) => c.name.includes('connectée')) || classrooms[0]; return room ? 'studio/' + room.id : 'studio'; };
 export const pathOf = (type, id) => ({
   course: `courses/${id}`, document: `documents/${id}`, capture: `capture/${id}`, recording: `recordings/${id}`, classroom: `studio/${id}`,
 }[type] || 'overview');

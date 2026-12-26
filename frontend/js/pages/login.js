@@ -4,7 +4,7 @@ import { Icon, Button, Field, Input, useSubmit } from '../ui.js';
 import { Background } from './home.js';
 
 /** The page starts again so that nothing of the previous visitor stays in memory. */
-const enter = () => { if (['login', 'home'].includes(route.get().page)) go('overview'); location.reload(); };
+const enter = () => { if (['login', 'home'].includes(route.get().page)) go('login'); location.reload(); };
 
 export default function Login() {
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');

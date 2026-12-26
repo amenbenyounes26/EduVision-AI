@@ -44,7 +44,7 @@ export default function Home() {
         </div><div class="home-line" /></header>
       <div class="hero-centre"><h1>EduVision <span>AI</span></h1>
         <p class="hero-sub">Your whiteboards and lectures, turned into courses you can question</p>
-        <button type="button" class="hero-pill large liquid-glass" onClick=${() => go('overview')}>Enter my classroom</button></div>
+        <button type="button" class="hero-pill large liquid-glass" onClick=${() => go(ONLINE ? 'login' : 'overview')}>Enter my classroom</button></div>
       <div class="home-tools"><p>Built with tools<br />${' '}you can rely on</p>
         <div class="marquee"><div>${[...TOOLS, ...TOOLS].map((name, i) => html`<span key=${i} aria-hidden=${i >= TOOLS.length}><i class="liquid-glass">${name[0]}</i>${name}</span>`)}</div></div></div>
     </section></div></div>`;

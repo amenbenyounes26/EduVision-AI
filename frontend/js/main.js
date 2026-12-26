@@ -1,9 +1,10 @@
 // Start-up: shared data, live events, then one page at a time.
-import { html, render, useState, useEffect, route, courses, settings, alerts, stopped, user, api, ONLINE, DESKTOP, connectEvents, onEvent, loadSettings, loadCourses, loadAlerts, loadDevice } from './core.js';
+import { html, render, useState, useEffect, route, roomPath, courses, settings, alerts, stopped, user, api, ONLINE, DESKTOP, connectEvents, onEvent, loadSettings, loadCourses, loadAlerts, loadDevice } from './core.js';
 import { Layers, Empty, Failed, Skeleton } from './ui.js';
 import { Shell, PAGES, applyAppearance } from './shell.js';
 import { camera, startCameraService } from './camera.js';
 import { startBoard } from './board.js';
+import { Tour } from './tour.js';
 import Home from './pages/home.js';
 import Login from './pages/login.js';
 
@@ -14,7 +15,7 @@ function App() {
   const { page: wanted, id, query } = route.use(), [view, setView] = useState({}), list = courses.use(), home = wanted === 'home', over = stopped.use(), visitor = user.use();
   const locked = ONLINE && !visitor && !home, entry = ONLINE && wanted === 'login';
   const page = PAGES.some((p) => p.id === wanted) ? wanted : 'overview';
-  useEffect(() => { if (entry && visitor) location.hash = '#/overview'; }, [entry, visitor]);
+  useEffect(() => { if (entry && visitor) roomPath().catch(() => 'overview').then((path) => location.replace('#/' + path)); }, [entry, visitor]);
   useEffect(() => {
     if (locked) return undefined;
     let current = true;
@@ -26,9 +27,10 @@ function App() {
   useEffect(() => { document.title = home ? 'EduVision AI' : locked ? 'Sign in | EduVision AI' : `${title} | EduVision AI`; }, [title, home, locked]);
   if (over) return html`<div class="stopped"><${Empty} icon="power" title="EduVision AI is stopped" text="You can close this tab. To start again, double-click Ouvrir_EduVision_AI." /></div>`;
   if (locked) return html`<${Login} /><${Layers} />`;
+  if (entry) return html`<${Layers} />`;          // signed in: the connected classroom is about to open
   if (home) return html`<${Home} /><${Layers} />`;
   return html`<${Shell} page=${page} title=${title} flush=${ready && view.flush}>
-    ${!ready ? html`<${Skeleton} rows=${5} height=${88} />` : view.error ? html`<${Failed} error=${view.error} retry=${() => location.reload()} />` : html`<${view.View} id=${id} query=${query} />`}<//><${Layers} />`;
+    ${!ready ? html`<${Skeleton} rows=${5} height=${88} />` : view.error ? html`<${Failed} error=${view.error} retry=${() => location.reload()} />` : html`<${view.View} id=${id} query=${query} />`}<//>${ONLINE && html`<${Tour} />`}<${Layers} />`;
 }
 
 /** Windows notification for what arrives while the user works elsewhere. */

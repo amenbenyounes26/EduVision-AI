@@ -2,6 +2,7 @@
 import { html, useState, useEffect, useRef, ONLINE, user, api, route, go, pathOf, settings, saveSettings, courses, device, alerts, online, stopped, loadAlerts, debounce, fmtWhen, fmtDuration } from './core.js';
 import { Icon, Button, openMenu, openModal, attempt, cx, Empty, CourseTag, Dot, confirm, hasDialog } from './ui.js';
 import { camera, takePicture } from './camera.js';
+import { startTour } from './tour.js';
 
 export const PAGES = [
   { id: 'overview', label: 'Overview', icon: 'layout-grid' },
@@ -154,7 +155,7 @@ function Topbar({ title }) {
     <span class="bell"><${Button} kind="ghost" icon="bell" tip=${unread ? `${unread} unread notifications` : 'Notifications'} class=${panel && 'on'} onClick=${() => setPanel(!panel)} />${unread > 0 && html`<i />`}</span>
     <button type="button" class="avatar" aria-label="Profile" data-tip=${name || 'Set your profile'} onClick=${(e) => openMenu(e, [
       { label: 'Profile', icon: 'user', run: () => go('settings/profile') }, { label: 'Appearance', icon: 'palette', run: () => go('settings/appearance') }, null,
-      { label: 'All settings', icon: 'settings-2', run: () => go('settings') }, ONLINE ? { label: 'Sign out', icon: 'log-out', run: signOut } : { label: 'Stop EduVision AI', icon: 'power', run: stopServer }], { title: name || 'No name yet' })}>${initials || html`<${Icon} name="user" size=${17} />`}</button>
+      { label: 'All settings', icon: 'settings-2', run: () => go('settings') }, ONLINE && { label: 'Guided tour', icon: 'compass', run: startTour }, ONLINE ? { label: 'Sign out', icon: 'log-out', run: signOut } : { label: 'Stop EduVision AI', icon: 'power', run: stopServer }], { title: name || 'No name yet' })}>${initials || html`<${Icon} name="user" size=${17} />`}</button>
     ${panel && html`<${Notifications} close=${() => setPanel(false)} />`}</header>`;
 }
 
