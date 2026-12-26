@@ -2,6 +2,7 @@
 import json
 import re
 
+from backend import online
 from backend.database import db, now_iso
 from backend.schema import row_json
 from backend.services import events, rag
@@ -144,14 +145,16 @@ def ask(conv_id, question, subject_id=None, attachments=None, task=None, strict=
     except GeneratorExit:   # stopped by the user: keep what was written
         if parts:
             answer, sources, grounding = finish("".join(parts), passages, strict)
-            _add(conv_id, "assistant", answer + "\n\n*Stopped.*", sources, grounding)
+            with online.writing():
+                _add(conv_id, "assistant", answer + "\n\n*Stopped.*", sources, grounding)
         raise
     except Exception as exc:
         rag.log.warning("Assistant failed: %s", exc)
         yield {"type": "error", "message": str(exc)[:400]}
         return
     answer, sources, grounding = finish("".join(parts), passages, strict)
-    mid = _add(conv_id, "assistant", answer, sources, grounding)
+    with online.writing():
+        mid = _add(conv_id, "assistant", answer, sources, grounding)
     events.publish("conversations", id=conv_id)
     yield {"type": "done", "id": mid, "content": answer, "sources": sources, "grounding": grounding}
 

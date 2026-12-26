@@ -1,4 +1,4 @@
-"""Creates the sample data of the online demo in demo/ (nothing comes from the personal database).
+"""Creates the sample data of a new online workspace in demo/ (nothing comes from the personal database).
 
 Usage: venv\\Scripts\\python.exe scripts\\build_demo.py
 """
@@ -87,9 +87,9 @@ def main():
         for m in json.loads((folder / "manifest.json").read_text(encoding="utf-8")):
             c.execute("INSERT INTO models3d(name,category,path,size,is_default,created_at) VALUES (?,?,?,?,?,?)",
                       (m["name"], m["category"], f"storage/models3d/{m['id']}.glb", (folder / f"{m['id']}.glb").stat().st_size, int(m["is_default"]), now_iso()))
-        # The hosting service has an older SQLite (before 3.43) that cannot read the usual index. The demo never deletes, so a plain one is enough.
+        # The hosting service has an older SQLite (before 3.43) that cannot read the usual index: this form works with every version.
         c.execute("DROP TABLE chunks_fts")
-        c.execute("""CREATE VIRTUAL TABLE chunks_fts USING fts5(text, title, content='', tokenize="unicode61 remove_diacritics 2")""")
+        c.execute("""CREATE VIRTUAL TABLE chunks_fts USING fts5(text, title, tokenize="unicode61 remove_diacritics 2")""")
         c.execute("INSERT INTO chunks_fts(rowid,text,title) SELECT id,text,title FROM chunks")
         c.execute("DELETE FROM jobs")
         c.execute("DELETE FROM alerts")

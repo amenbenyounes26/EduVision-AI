@@ -110,3 +110,17 @@
 .cal-class span { white-space: nowrap; }
 @media (max-width: 1080px) { .studio-bar { flex-wrap: wrap; height: auto; row-gap: 8px; } .studio-bar .segmented { flex: none; } }
 .import-row input[type=time] { padding: 0 9px; } .import-row input[type=time]::-webkit-calendar-picker-indicator { display: none; }
+
+/* ------------------------------------------------ voice message */
+.voice-bar { display: flex; align-items: center; gap: 12px; height: 68px; padding: 0 16px 0 14px; border-radius: 34px; background: var(--accent-soft); }
+.voice-wave { flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; gap: 2px; } .voice-wave i { flex: 1; min-width: 1px; max-width: 4px; border-radius: 2px; background: var(--muted); opacity: .45; } .voice-wave i.on { background: var(--accent-text); opacity: 1; }
+.voice-dot { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--muted); } .voice-dot.on { background: var(--error); animation: voice-dot 1.2s ease-in-out infinite; } @keyframes voice-dot { 50% { opacity: .25; } }
+.voice-time { min-width: 38px; text-align: right; font-weight: 600; } .voice-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .voice .fit { width: auto; min-width: 190px; }
+/* ------------------------------------------------ device test */
+.test-panel { position: absolute; inset: 10px 10px 10px auto; width: calc(60% - 10px); display: flex; flex-direction: column; gap: 9px; padding: 11px; border-radius: 16px; background: var(--glass-strong); border: 1px solid var(--edge); backdrop-filter: blur(24px); z-index: 2; }
+.test-panel > header { gap: 8px; } .test-panel iframe { flex: 1; min-height: 180px; width: 100%; border: 0; border-radius: 11px; background: #fff; }
+.test-info { flex: none; max-height: 44%; overflow: auto; display: flex; flex-direction: column; gap: 9px; } .test-info > p { min-height: 3em; color: var(--ink-2); }
+.test-devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 5px; } .test-devices button { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 9px; border-radius: 10px; background: var(--hover); text-align: left; font-size: 12.5px; } .test-devices button:hover { background: var(--accent-soft); } .test-devices .grow { min-width: 0; } .test-devices .clip { display: block; } .test-devices strong { font-weight: 560; }
+.studio.testing { grid-template-columns: minmax(0, 1fr); } .studio.testing > .studio-side { display: none; } .studio.testing .canvas { right: 60%; }
+.tile-test { padding: 0 14px 14px; }
+@media (max-width: 1000px) { .studio.testing { grid-template: auto minmax(0, 1fr) / 1fr; } .studio.testing .canvas { right: 0; bottom: 70%; } .test-panel { inset: 30% 6px 6px; width: auto; } }

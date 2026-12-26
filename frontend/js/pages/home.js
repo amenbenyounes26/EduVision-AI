@@ -1,5 +1,5 @@
 // Opening page of the web application.
-import { html, useEffect, useRef, go, courses, settings, device } from '../core.js';
+import { html, useEffect, useRef, go, courses, settings, device, user, ONLINE } from '../core.js';
 import { Icon, openMenu } from '../ui.js';
 import { CapturePill, PAGES } from '../shell.js';
 
@@ -7,7 +7,7 @@ const VIDEO = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07l
 const TOOLS = ['Groq', 'Whisper', 'Tesseract', 'Wokwi', 'Three.js', 'KaTeX'];
 const FADE = 0.5;      // seconds, at the start and at the end of each loop
 
-function Background({ still }) {
+export function Background({ still }) {
   const ref = useRef();
   useEffect(() => {
     const video = ref.current;
@@ -29,7 +29,7 @@ function Background({ still }) {
 }
 
 export default function Home() {
-  const s = settings.use(), list = courses.use(), { recording } = device.use();
+  const s = settings.use(), list = courses.use(), { recording } = device.use(), visitor = user.use();
   const still = !!s['appearance.reduce_motion'] || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const features = (e) => openMenu(e, PAGES.filter((p) => !['overview', 'courses', 'settings'].includes(p.id)).map((p) => ({ label: p.label, icon: p.icon, run: () => go(p.id) })));
   const learning = (e) => openMenu(e, [...list.slice(0, 8).map((c) => ({ label: c.name, icon: 'book-open', run: () => go('courses/' + c.id) })), list.length > 0 && null, { label: list.length ? 'All courses' : 'Create your first course', icon: 'library', run: () => go('courses') }]);
@@ -40,7 +40,7 @@ export default function Home() {
           <nav aria-label="Main"><button type="button" aria-haspopup="menu" onClick=${features}>Features<${Icon} name="chevron-down" size=${16} /></button>
             <button type="button" onClick=${() => go('studio')}>3D studio</button><button type="button" onClick=${() => go('timetable')}>Timetable</button>
             <button type="button" aria-haspopup="menu" onClick=${learning}>Learning<${Icon} name="chevron-down" size=${16} /></button></nav>
-          <div class="home-end">${recording.state !== 'idle' && html`<${CapturePill} />`}<button type="button" class="hero-pill liquid-glass" onClick=${() => go('assistant')}>Ask the assistant</button></div>
+          <div class="home-end">${recording.state !== 'idle' && html`<${CapturePill} />`}<button type="button" class="hero-pill liquid-glass" onClick=${() => go(ONLINE && !visitor ? 'login' : 'assistant')}>${ONLINE && !visitor ? 'Sign in' : 'Ask the assistant'}</button></div>
         </div><div class="home-line" /></header>
       <div class="hero-centre"><h1>EduVision <span>AI</span></h1>
         <p class="hero-sub">Your whiteboards and lectures, turned into courses you can question</p>

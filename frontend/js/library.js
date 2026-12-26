@@ -1,5 +1,5 @@
 // Documents and media shared by several pages: icons, viewer, menus, uploads, cards.
-import { html, useState, useEffect, useRef, api, go, uploadFile, fmtWhen, fmtSize, fmtDuration, clamp, courses } from './core.js';
+import { html, useState, useEffect, useRef, api, go, uploadFile, fmtWhen, fmtSize, fmtDuration, clamp, courses, PLACE } from './core.js';
 import { Icon, Button, ActionButton, openModal, openMenu, promptText, confirm, attempt, toast, download, copyText, pickFiles, sendAll, courseOptions, CourseTag, ClassHint, Status, Load, Skeleton, Empty, cx } from './ui.js';
 
 export const DOC_KINDS = {
@@ -79,7 +79,7 @@ export function docMenu(at, doc, { after, folders, open = true } = {}) {
     doc.recording_id && { label: 'Open the lecture', icon: 'audio-lines', run: () => go('recordings/' + doc.recording_id) },
     { label: 'Copy the text', icon: 'copy', run: () => attempt(async () => { const d = await api.get(`documents/${doc.id}`); if (!d.text) throw new Error('This document has no text'); await copyText(d.text); }) },
     doc.status === 'error' && { label: 'Read again', icon: 'rotate-cw', run: () => attempt(() => api.post(`documents/${doc.id}/process`)) }, null,
-    { label: 'Delete', icon: 'trash-2', danger: true, run: async () => (await removeItem({ title: doc.title, path: `documents/${doc.id}`, text: 'The file is deleted from this computer. This cannot be undone.' })) && after?.(true) },
+    { label: 'Delete', icon: 'trash-2', danger: true, run: async () => (await removeItem({ title: doc.title, path: `documents/${doc.id}`, text: `The file is deleted from ${PLACE}. This cannot be undone.` })) && after?.(true) },
   ]);
 }
 export const captureMenu = (at, cap, after) => { const spot = at.currentTarget; openMenu(at, [

@@ -1,8 +1,9 @@
 // Lecture recordings: library, player, transcript, moments and summary.
-import { html, useState, useEffect, useRef, api, go, useData, onEvent, fmtDuration, fmtWhen, fmtSize, clamp } from '../core.js';
+import { html, useState, useEffect, useRef, api, go, useData, onEvent, fmtDuration, fmtWhen, fmtSize, clamp, ONLINE } from '../core.js';
 import { Icon, Button, ActionButton, Load, Empty, Skeleton, Segmented, SearchBox, DropArea, pickFiles, CourseSelect, ClassHint, Status, Mark, Progress, attempt, copyText, download, cx, isBusy, openMenu } from '../ui.js';
 import { RecordingCard, recordingMenu, uploadLectures, openDocument, MEDIA_TYPES, DOC_KINDS } from '../library.js';
 import { Markdown } from '../markdown.js';
+import { openVoice } from '../voice.js';
 
 function useProgress() {
   const [state, set] = useState({});
@@ -13,23 +14,25 @@ function useProgress() {
 function Library({ query }) {
   const from = useData('recordings', ['recordings', 'courses']), [kind, setKind] = useState('all'), [search, setSearch] = useState(''), percent = useProgress();
   const add = async () => { const files = await pickFiles(MEDIA_TYPES); if (files.length) uploadLectures(files); };
-  return html`<${DropArea} onFiles=${uploadLectures} label="Drop audio or video lectures"><div class="toolbar"><${SearchBox} value=${search} onValue=${setSearch} placeholder="Search by name" /><${Segmented} label="Type" value=${kind} onChange=${setKind} options=${[{ value: 'all', label: 'All' }, { value: 'audio', label: 'Audio' }, { value: 'video', label: 'Video' }]} /><span class="grow" /><${Button} icon="circle-dot" onClick=${() => go('capture')}>Record now<//><${Button} kind="primary" icon="upload" onClick=${add}>Add lecture<//></div>
+  return html`<${DropArea} onFiles=${uploadLectures} label="Drop audio or video lectures"><div class="toolbar"><${SearchBox} value=${search} onValue=${setSearch} placeholder="Search by name" /><${Segmented} label="Type" value=${kind} onChange=${setKind} options=${[{ value: 'all', label: 'All' }, { value: 'audio', label: 'Audio' }, { value: 'video', label: 'Video' }]} /><span class="grow" /><${Button} icon="mic" onClick=${() => openVoice()}>Voice message<//><${Button} kind="primary" icon="upload" onClick=${add}>Add lecture<//></div>
     ${query.add && html`<button type="button" class="card dropzone" onClick=${add}><span class="empty-icon"><${Icon} name="upload" size=${26} /></span><h3>Drop a lecture here, or click to choose</h3><p class="muted">Audio: MP3, WAV, M4A, OGG, FLAC. Video: MP4, MOV, WebM, MKV, AVI.</p></button><br />`}
     <${Load} from=${from} skeleton=${html`<${Skeleton} rows=${6} height=${230} grid />`}>${({ recordings }) => {
       const shown = recordings.filter((r) => (kind === 'all' || r.kind === kind) && r.title.toLowerCase().includes(search.toLowerCase()));
       return shown.length ? html`<div class="card-grid">${shown.map((r) => html`<${RecordingCard} key=${r.id} rec=${r} percent=${percent[r.id]} />`)}</div>` : recordings.length ? html`<${Empty} icon="search-x" title="No lecture matches" />`
-        : html`<div class="card"><${Empty} icon="audio-lines" title="No lecture yet" text="Add an audio or video file, or record one in Smart Capture. It is transcribed on this computer, summarised, and becomes searchable."><${Button} kind="primary" icon="upload" onClick=${add}>Add lecture<//><//></div>`;
+        : html`<div class="card"><${Empty} icon="audio-lines" title="No lecture yet" text=${`Record a voice message, or add an audio or video file. It is transcribed ${ONLINE ? 'by the AI' : 'on this computer'}, summarised, and becomes searchable.`}><${Button} kind="primary" icon="mic" onClick=${() => openVoice()}>Record a voice message<//><${Button} icon="upload" onClick=${add}>Add lecture<//><//></div>`;
     }}<//><//>`;
 }
 
 // ------------------------------------------------------------ player
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 function Player({ rec, media, time, setTime }) {
-  const [playing, setPlaying] = useState(false), [duration, setDuration] = useState(rec.duration || 0), [rate, setRate] = useState(1), [volume, setVolume] = useState(1), [buffered, setBuffered] = useState(0), [error, setError] = useState(false), box = useRef();
+  const [playing, setPlaying] = useState(false), [duration, setDuration] = useState(rec.duration || 0), [rate, setRate] = useState(1), [volume, setVolume] = useState(1), [buffered, setBuffered] = useState(0), [error, setError] = useState(false), box = useRef(), measuring = useRef(false);
   const el = () => media.current, toggle = () => (el().paused ? el().play().catch(() => setError(true)) : el().pause()), seek = (t) => { el().currentTime = clamp(t, 0, duration || 0); setTime(el().currentTime); };
   const events = {
-    ref: media, src: api.url(`recordings/${rec.id}/media`), preload: 'metadata', onPlay: () => setPlaying(true), onPause: () => setPlaying(false), onTimeUpdate: (e) => setTime(e.target.currentTime), onError: () => setError(true),
-    onLoadedMetadata: (e) => { if (isFinite(e.target.duration)) setDuration(e.target.duration); setError(false); }, onProgress: (e) => e.target.buffered.length && setBuffered(e.target.buffered.end(e.target.buffered.length - 1)),
+    ref: media, src: api.url(`recordings/${rec.id}/media`), preload: 'metadata', onPlay: () => setPlaying(true), onPause: () => setPlaying(false), onTimeUpdate: (e) => measuring.current || setTime(e.target.currentTime), onError: () => setError(true),
+    onLoadedMetadata: (e) => { setError(false); if (isFinite(e.target.duration)) setDuration(e.target.duration); else { measuring.current = true; e.target.currentTime = 1e7; } },
+    // A voice message kept as the browser made it does not say how long it is: going to its end reveals it.
+    onDurationChange: (e) => { if (!isFinite(e.target.duration)) return; setDuration(e.target.duration); if (measuring.current) { measuring.current = false; e.target.currentTime = 0; setTime(0); } }, onProgress: (e) => e.target.buffered.length && setBuffered(e.target.buffered.end(e.target.buffered.length - 1)),
   };
   const keys = (e) => {
     if (e.target.closest('input[type=range]') && e.key.startsWith('Arrow')) return;

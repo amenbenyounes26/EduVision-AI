@@ -49,7 +49,10 @@ def process(cid):
 
 def _straighten(cap, corners=None):
     """(corrected path, corners as JSON); both None when no board is visible: the full photo is used."""
-    from artificial_intelligence import board_detection as board
+    try:
+        from artificial_intelligence import board_detection as board
+    except ImportError:            # hosting without OpenCV: the full photo is used
+        return None, None
     image = board.read_image(files.absolute(cap["original_path"]))
     if corners is None and store.get("camera.auto_perspective"):
         corners = board.find_board(image)

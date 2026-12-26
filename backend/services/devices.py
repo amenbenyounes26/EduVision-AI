@@ -118,6 +118,8 @@ class DeviceLink:
                 self._device_state(data["state"], str(data.get("session") or "") or None, retained)
         elif topic == "event":
             data = json.loads(payload)
+            if data.get("type") in ("photo", "record_toggle"):
+                events.publish("board", name=data["type"])
             if data.get("type") == "photo":
                 self._photo(data.get("session"))
             elif data.get("type") == "record_toggle":

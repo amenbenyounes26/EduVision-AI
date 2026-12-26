@@ -8,14 +8,18 @@ from flask import Flask, jsonify, send_from_directory
 
 from backend.api import app_api, guard
 from backend.routes import api
-from config.settings import DEMO, ROOT
+from backend import online
+from config.settings import ONLINE, ROOT
 
 FRONTEND = Path(ROOT) / "frontend"
 log = logging.getLogger("eduvision")
 
 app = Flask(__name__, static_folder=None)
-app.config["MAX_CONTENT_LENGTH"] = 4300 * 1024 * 1024   # the limit of each kind of file is checked where it is stored
+app.config["MAX_CONTENT_LENGTH"] = 4_400_000 if ONLINE else 4300 * 1024 * 1024   # the limit of each kind of file is checked where it is stored
 app.before_request(guard)
+if ONLINE:
+    app.after_request(online.finish)
+    app.teardown_request(online.close)
 app.register_blueprint(api, url_prefix="/api")
 app.register_blueprint(app_api, url_prefix="/api/v2")
 
@@ -27,8 +31,8 @@ def too_large(_error):
 
 @app.get("/")
 def home():
-    if DEMO:
-        return (FRONTEND / "index.html").read_text(encoding="utf-8").replace("<html ", "<html data-demo ", 1)
+    if ONLINE:
+        return (FRONTEND / "index.html").read_text(encoding="utf-8").replace("<html ", "<html data-online ", 1)
     return send_from_directory(FRONTEND, "index.html", max_age=0)
 
 

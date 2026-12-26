@@ -11,6 +11,10 @@ export const TYPES = {
   furniture: { label: 'Cabinet', icon: 'archive', size: 1.8 },
   door: { label: 'Door', icon: 'door-closed', size: 2.1 },
   window: { label: 'Window', icon: 'app-window', size: 1.5, y: 1 },
+  esp32: { label: 'ESP32 board', icon: 'cpu', size: 0.22, y: 0.75 },
+  microphone: { label: 'Microphone', icon: 'mic', size: 0.16, y: 0.75 },
+  push_button: { label: 'Push button', icon: 'circle-dot', size: 0.12, y: 0.75 },
+  led: { label: 'LED light', icon: 'lightbulb', size: 0.12, y: 0.75 },
   other: { label: 'Other object', icon: 'box', size: 1 },
 };
 export const DEFAULT_CAMERA = { fov: 45, aspect: 16 / 9, range: 8, width: 1280 };
@@ -18,6 +22,13 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function newObject(type, extra = {}) {
   return { id: uid(), type, name: TYPES[type].label, position: [0, TYPES[type].y || 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(type === 'camera' && { camera: { ...DEFAULT_CAMERA } }), ...extra };
+}
+/** The devices of the Wokwi project (hardware/wokwi/sketch.ino), in a row around `at`. */
+export function newKit([x, y, z], turn = 0) {
+  const add = (type, name, dx, dz, pins, color) => newObject(type, { name, pins, ...(color && { color }), position: [x + dx * Math.cos(turn), y, z + dz], rotation: [0, turn, 0] });
+  return [add('esp32', 'ESP32 board', 0, 0, 'WiFi and MQTT'), add('microphone', 'INMP441 microphone', 0.24, 0, 'SCK 14, WS 15, SD 32'),
+    add('push_button', 'Green button', -0.2, 0.05, 'GPIO 4', 'green'), add('push_button', 'Red button', -0.34, 0.05, 'GPIO 16', 'red'),
+    add('led', 'Red LED', -0.2, -0.09, 'GPIO 17, 220 ohm', 'red'), add('led', 'Blue LED', -0.34, -0.09, 'GPIO 2, 220 ohm', 'blue')];
 }
 /** Empty room, or a furnished one the user can rearrange. */
 export function newScene(kind) {
@@ -49,7 +60,29 @@ function box(group, w, h, d, x, y, z, material) {
 }
 function legs(g, w, d, h, t = 0.04) { for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, t, h, t, x * (w / 2 - t), h / 2, z * (d / 2 - t), M.metal); }
 
+const COLOURS = { red: '#e5484d', green: '#30a46c', blue: '#3e8bff' };
+function round(group, radius, height, x, y, z, material) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 28), material);
+  mesh.position.set(x, y, z);
+  group.add(mesh);
+  return mesh;
+}
+/** A lamp has its own material: the board switches it on and off (Viewport.setBoard). */
+const lamp = (color) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0, roughness: 0.3, transparent: true, opacity: 0.92 });
+
 const BUILD = {
+  esp32(g) {
+    box(g, 0.2, 0.012, 0.11, 0, 0.012, 0, paint('#1c2b3a', { roughness: 0.45 })); box(g, 0.075, 0.014, 0.07, 0.04, 0.025, 0, M.metal); box(g, 0.03, 0.02, 0.045, -0.095, 0.026, 0, M.frame);
+    for (const z of [-0.048, 0.048]) box(g, 0.17, 0.014, 0.008, 0, 0.025, z, M.dark);
+    round(g, 0.006, 0.012, -0.045, 0.024, 0.02, lamp('#3ddc84')).name = 'glow';
+  },
+  microphone(g) { round(g, 0.045, 0.01, 0, 0.005, 0, M.dark); round(g, 0.006, 0.09, 0, 0.055, 0, M.metal); const head = new THREE.Mesh(new THREE.SphereGeometry(0.03, 24, 16), M.metal); head.position.set(0, 0.125, 0); g.add(head); round(g, 0.031, 0.012, 0, 0.105, 0, M.dark); },
+  push_button(g, color) { box(g, 0.1, 0.03, 0.1, 0, 0.015, 0, M.dark); round(g, 0.036, 0.008, 0, 0.034, 0, M.metal); round(g, 0.029, 0.026, 0, 0.044, 0, paint(COLOURS[color] || COLOURS.green, { roughness: 0.35 })); },
+  led(g, color) {
+    const light = lamp(COLOURS[color] || COLOURS.red);
+    box(g, 0.05, 0.012, 0.05, 0, 0.006, 0, M.dark); round(g, 0.016, 0.04, 0, 0.03, 0, light).name = 'glow';
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.016, 20, 12), light); dome.position.set(0, 0.05, 0); dome.name = 'glow'; g.add(dome);
+  },
   table(g) { box(g, 1.3, 0.035, 0.55, 0, 0.74, 0, M.top); legs(g, 1.3, 0.55, 0.72); box(g, 1.2, 0.25, 0.015, 0, 0.55, -0.24, M.light); },
   chair(g) { box(g, 0.42, 0.03, 0.42, 0, 0.45, 0, M.seat); legs(g, 0.42, 0.42, 0.44, 0.028); box(g, 0.42, 0.3, 0.025, 0, 0.74, -0.2, M.seat); for (const x of [-0.18, 0.18]) box(g, 0.025, 0.42, 0.025, x, 0.64, -0.215, M.metal); },
   teacher_desk(g) { box(g, 1.6, 0.04, 0.75, 0, 0.75, 0, M.top); box(g, 0.42, 0.72, 0.7, -0.55, 0.37, 0, M.wood); box(g, 0.04, 0.73, 0.7, 0.77, 0.365, 0, M.wood); box(g, 1.1, 0.42, 0.03, 0.2, 0.52, 0.3, M.wood); },
@@ -67,9 +100,9 @@ const BUILD = {
   window(g) { box(g, 1.4, 1.2, 0.02, 0, 0.6, 0, M.glass); for (const x of [-0.7, 0, 0.7]) box(g, 0.05, 1.25, 0.07, x, 0.6, 0, M.light); for (const y of [0, 1.2]) box(g, 1.45, 0.05, 0.07, 0, y, 0, M.light); },
   other(g) { box(g, 0.6, 0.6, 0.6, 0, 0.3, 0, M.light); },
 };
-export function standIn(type) {
+export function standIn(type, color) {
   const group = new THREE.Group();
-  (BUILD[type] || BUILD.other)(group);
+  (BUILD[type] || BUILD.other)(group, color);
   group.traverse((o) => { if (o.isMesh) { o.castShadow = o.material !== M.glass; o.receiveShadow = true; } });
   return group;
 }

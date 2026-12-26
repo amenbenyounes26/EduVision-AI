@@ -1,10 +1,11 @@
 // Smart Capture: the live camera and recordings, then the review of one whiteboard before its PDF.
-import { html, DEMO, useState, useEffect, useRef, api, go, useData, device, settings, fmtWhen, fmtDuration, plural, debounce, clamp, onEvent } from '../core.js';
+import { html, ONLINE, useState, useEffect, useRef, api, go, useData, device, settings, fmtWhen, fmtDuration, plural, debounce, clamp, onEvent } from '../core.js';
 import { Icon, Button, ActionButton, Load, Empty, Skeleton, Segmented, CourseSelect, Field, Input, ClassHint, Status, Toggle, DropArea, pickFiles, attempt, toast, cx, isBusy, openModal, useSubmit } from '../ui.js';
 import { CaptureCard, captureMenu, uploadCaptures, uploadLectures, openDocument, IMAGE_TYPES, MEDIA_TYPES } from '../library.js';
 import { camera, openCamera, closeCamera, watchCamera, grabPicture, takePicture, startRecording, stopRecording } from '../camera.js';
 import { useElapsed } from '../shell.js';
-import { recordLocally } from '../demo.js';
+import { recordLocally } from '../online.js';
+import { openVoice } from '../voice.js';
 
 /** One state for the whole station, from the camera, the device and the last recording. */
 export function stationState(cam, recording, last) {
@@ -47,33 +48,33 @@ function Station({ latest }) {
       <a href="#/settings/camera" class="small">Change camera or microphone</a></aside></section>`;
 }
 
-/** Online demo: tests the camera of the visitor. Pictures and videos stay in the page. The Wokwi board only shows its state here. */
-function TestStation() {
+/** Online: pictures of the board are saved and read like on a computer. Videos are too large for the hosting: they stay in the page. */
+function OnlineStation() {
   const cam = camera.use(), d = device.use(), [flash, setFlash] = useState(false), [shots, setShots] = useState([]), [started, setStarted] = useState(null), stop = useRef(null), mine = useRef([]);
   const elapsed = useElapsed({ state: started ? 'recording' : 'idle', started_at: started });
   useEffect(watchCamera, []);
   useEffect(() => () => { stop.current?.(); mine.current.forEach((x) => URL.revokeObjectURL(x.url)); }, []);
-  const keep = (kind, blob) => { const x = { kind, url: URL.createObjectURL(blob), at: new Date(), name: `test-${kind}.${kind === 'picture' ? 'jpg' : blob.type.split('/')[1]}` }; mine.current.push(x); setShots((list) => [x, ...list]); };
-  const shoot = async () => { const blob = await grabPicture(); setFlash(true); setTimeout(() => setFlash(false), 260); keep('picture', blob); };
+  const keep = (blob) => { const x = { url: URL.createObjectURL(blob), at: new Date(), name: `lecture.${blob.type.split('/')[1]}` }; mine.current.push(x); setShots((list) => [x, ...list]); };
+  const shoot = async () => { setFlash(true); setTimeout(() => setFlash(false), 260); const { id } = await takePicture(); toast.ok('Picture saved. The AI is reading the board.', { label: 'Open', run: () => go('capture/' + id) }); };
   const record = async () => {
     const stream = await openCamera();
-    stop.current = recordLocally(stream, (blob) => { stop.current = null; setStarted(null); keep('video', blob); });
+    stop.current = recordLocally(stream, (blob) => { stop.current = null; setStarted(null); keep(blob); });
     setStarted(Date.now() / 1000);
   };
   const wokwi = d.device !== 'offline', [led, label] = started ? ['rec', 'Recording'] : cam.state === 'connected' ? ['ok', 'Camera on'] : cam.state === 'connecting' ? ['warn', 'Starting'] : cam.state === 'error' ? ['error', 'Error'] : ['', 'Camera off'];
   return html`<section class="station"><div class="card station-view"><${LiveVideo}>
-      ${!cam.stream && html`<div class="live-off">${cam.state === 'connecting' ? html`<span class="spinner big" /><p>Starting the camera</p>` : html`<${Icon} name=${cam.error ? 'camera-off' : 'camera'} size=${32} /><p>${cam.error || 'Test EduVision AI with the camera of this computer.'}</p><${ActionButton} kind="primary" run=${openCamera}>${cam.error ? 'Try again' : 'Turn on the camera'}<//>`}</div>`}
+      ${!cam.stream && html`<div class="live-off">${cam.state === 'connecting' ? html`<span class="spinner big" /><p>Starting the camera</p>` : html`<${Icon} name=${cam.error ? 'camera-off' : 'camera'} size=${32} /><p>${cam.error || 'The camera is off.'}</p><${ActionButton} kind="primary" run=${openCamera}>${cam.error ? 'Try again' : 'Turn on the camera'}<//>`}</div>`}
       ${flash && html`<div class="flash" />`}
       <div class="live-status"><span class=${'led ' + led} />${label}${started && html`<b class="num">${fmtDuration(elapsed)}</b>`}</div><//>
       <div class="station-controls"><${ActionButton} icon="camera" size="large" run=${shoot} disabled=${cam.state === 'connecting'}>Capture board<//>
-        ${started ? html`<${Button} kind="record" icon="square" onClick=${() => stop.current?.()}>Stop recording<//>` : html`<${ActionButton} kind="record" icon="circle-dot" run=${record} disabled=${cam.state === 'connecting'}>Start recording<//>`}
+        ${started ? html`<${Button} kind="record" icon="square" onClick=${() => stop.current?.()}>Stop recording<//>` : html`<${ActionButton} kind="record" icon="circle-dot" run=${record} disabled=${cam.state === 'connecting'}>Record video<//>`}<${Button} icon="mic" disabled=${!!started} onClick=${() => openVoice()}>Voice message<//>
         <span class="grow" />${cam.stream && !started && html`<${Button} kind="ghost" icon="camera-off" tip="Turn off the camera" onClick=${closeCamera} />`}</div></div>
-    <aside class="card pad station-side"><h3>Camera test</h3>
-      <p class="small muted">The pictures and videos stay in this page. They are not sent anywhere and disappear when you leave it.</p>
+    <aside class="card pad station-side"><h3>Camera of this computer</h3>
+      <p class="small muted">Pictures and voice messages are saved in your space and read by the AI. Videos stay in this page: download the ones you want to keep.</p>
       <dl class="facts"><dt>Wokwi</dt><dd><span class=${cx('led', wokwi && 'ok')} style="display:inline-block;margin-right:7px" />${wokwi ? 'Connected' : 'Offline'}</dd><dt>Camera</dt><dd>${cam.label || 'Not connected'}</dd><dt>Image</dt><dd class="num">${cam.size || '-'}</dd><dt>Microphone</dt><dd>${cam.stream ? (cam.mic ? 'On' : 'None') : '-'}</dd></dl>
       <a class="small" href=${settings.get()['wokwi.project_url']} target="_blank" rel="noopener">Open the Wokwi simulation</a></aside></section>
-    ${shots.length > 0 && html`<div class="section"><div class="toolbar"><h2>Your tests</h2></div><div class="card-grid">${shots.map((x) => html`<div class="card pad stack" key=${x.url}>
-      ${x.kind === 'picture' ? html`<img src=${x.url} alt="Test picture" style="width:100%;border-radius:10px" />` : html`<video src=${x.url} controls playsInline style="width:100%;border-radius:10px" />`}
+    ${shots.length > 0 && html`<div class="section"><div class="toolbar"><h2>Videos of this visit</h2></div><div class="card-grid">${shots.map((x) => html`<div class="card pad stack" key=${x.url}>
+      <video src=${x.url} controls playsInline style="width:100%;border-radius:10px" />
       <div class="row between"><span class="small muted">${fmtWhen(x.at)}</span><a class="small" href=${x.url} download=${x.name}>Download</a></div></div>`)}</div></div>`}`;
 }
 
@@ -84,7 +85,7 @@ function CapturePage({ query }) {
   const add = (files) => { const media = files.filter((f) => MEDIA_TYPES.includes('.' + f.name.split('.').pop().toLowerCase())), images = files.filter((f) => !media.includes(f)); if (images.length) uploadCaptures(images, { source: 'upload' }); if (media.length) uploadLectures(media); };
   const list = from.data?.captures || [], first = list[0], count = (k) => list.filter(FILTERS[k]).length;
   const latest = first && { status: first.status, recent: Date.now() - new Date(first.updated_at) < 90000 };
-  return html`<${DropArea} onFiles=${add} label="Drop whiteboard pictures or lecture files">${DEMO ? html`<${TestStation} />` : html`<${Station} latest=${latest} />`}
+  return html`<${DropArea} onFiles=${add} label="Drop whiteboard pictures or lecture files">${ONLINE ? html`<${OnlineStation} />` : html`<${Station} latest=${latest} />`}
     <div class="section"><div class="toolbar"><h2>Captures</h2><${Segmented} label="Filter" value=${filter} onChange=${setFilter} options=${[{ value: 'all', label: 'All' }, { value: 'review', label: 'To review', count: count('review') }, { value: 'busy', label: 'In progress', count: count('busy') }, { value: 'done', label: 'PDF created' }, { value: 'error', label: 'Failed', count: count('error') }]} /><span class="grow" /><${Button} icon="image-plus" onClick=${async () => add(await pickFiles(IMAGE_TYPES))}>Add pictures<//></div>
       <${Load} from=${from} skeleton=${html`<${Skeleton} rows=${4} height=${230} grid />`}>${() => { const shown = list.filter(FILTERS[filter]); return shown.length ? html`<div class="card-grid">${shown.map((c) => html`<${CaptureCard} key=${c.id} cap=${c} />`)}</div>` : html`<div class="card"><${Empty} icon="scan-text" title=${list.length ? 'No capture in this list' : 'No whiteboard captured yet'} text=${list.length ? '' : 'Point the camera at the board and press “Capture board”, or drop a picture here. The board is straightened, read, and filed in the current class.'} /></div>`; }}<//></div><//>`;
 }

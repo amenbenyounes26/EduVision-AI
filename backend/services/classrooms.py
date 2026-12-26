@@ -8,7 +8,8 @@ from backend.database import db, now_iso
 from backend.services import events, files
 from config.settings import MODEL_DIR
 
-CATEGORIES = {"table", "chair", "whiteboard", "camera", "furniture", "teacher_desk", "door", "window", "other"}
+CATEGORIES = {"table", "chair", "whiteboard", "camera", "furniture", "teacher_desk", "door", "window",
+              "esp32", "microphone", "push_button", "led", "other"}
 MAX_OBJECTS = 1000
 
 

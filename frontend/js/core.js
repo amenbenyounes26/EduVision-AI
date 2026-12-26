@@ -4,6 +4,9 @@ export { html, render, createContext, useState, useEffect, useLayoutEffect, useR
 
 export const CLIENT = 'w' + Math.random().toString(36).slice(2, 12);
 const BASE = '/api/v2/';
+export const ONLINE = 'online' in document.documentElement.dataset;     // hosted version with accounts (backend/online.py)
+export const PLACE = ONLINE ? 'your online space' : 'this computer';
+const LARGEST = 4 * 1024 * 1024;                                        // limit of the hosting for one file
 
 // ------------------------------------------------------------ observable state
 export function createStore(value) {
@@ -34,6 +37,18 @@ async function failure(response) {
   return new ApiError(data.error || `The server answered ${response.status}`, response.status, data.code);
 }
 
+/** The session has ended: the sign-in page takes the place of the application. */
+function signedOut(error) { if (error.code === 'signin') user.set(null); return error; }
+
+// Online the server cannot announce changes: the page tells itself what to load again, and starts the waiting work.
+const TOUCHES = { captures: ['captures', 'documents'], recordings: ['recordings', 'documents'], documents: ['documents'], folders: ['documents'], courses: ['courses'], timetable: ['timetable'], models: ['models'] };
+export const work = { start: null };          // set by online.js
+function changed(path, jobs) {
+  if (!ONLINE) return;
+  (TOUCHES[path.split(/[/?]/)[0]] || []).forEach((type) => emit({ type }));
+  if (jobs) work.start?.();
+}
+
 export async function request(method, path, body, options = {}) {
   let response;
   const raw = body instanceof FormData || body instanceof Blob;
@@ -46,7 +61,8 @@ export async function request(method, path, body, options = {}) {
     if (error.name === 'AbortError') throw error;
     throw new ApiError('The EduVision server is not responding', 0);
   }
-  if (!response.ok) throw await failure(response);
+  if (!response.ok) throw signedOut(await failure(response));
+  if (method !== 'GET') changed(path, response.headers.get('X-Jobs'));
   return options.stream ? response : response.json();
 }
 export const api = {
@@ -61,6 +77,7 @@ export const api = {
 export const uploads = createStore([]);   // files being sent: {id, name, percent}
 
 export function uploadFile(path, file, fields = {}) {
+  if (ONLINE && file.size > LARGEST) return Promise.reject(new ApiError(`${file.name} is larger than 4 MB, the limit of the online version`, 413));
   const id = Math.random();
   const show = (percent) => uploads.set((list) => list.map((u) => (u.id === id ? { ...u, percent } : u)));
   uploads.set((list) => [...list, { id, name: file.name, percent: 0 }]);
@@ -74,8 +91,8 @@ export function uploadFile(path, file, fields = {}) {
     xhr.onload = () => {
       let data = {};
       try { data = JSON.parse(xhr.responseText); } catch { /* handled below */ }
-      if (xhr.status < 300) resolve(data);
-      else reject(new ApiError(data.error || `The server answered ${xhr.status}`, xhr.status, data.code));
+      if (xhr.status < 300) { resolve(data); changed(path, xhr.getResponseHeader('X-Jobs')); }
+      else reject(signedOut(new ApiError(data.error || `The server answered ${xhr.status}`, xhr.status, data.code)));
     };
     xhr.onerror = () => reject(new ApiError('The upload was interrupted', 0));
     xhr.send(form);
@@ -83,7 +100,6 @@ export function uploadFile(path, file, fields = {}) {
 }
 
 // ------------------------------------------------------------ live events
-export const DEMO = 'demo' in document.documentElement.dataset;       // read-only online version (backend/demo.py)
 const handlers = new Set();
 export const online = createStore(true);
 export function onEvent(fn) { handlers.add(fn); return () => handlers.delete(fn); }
@@ -94,7 +110,7 @@ export const DESKTOP = /QtWebEngine/.test(navigator.userAgent);      // desktop/
 /** Browsers allow six connections per site and each live tab holds one. So only these stay live: visible tabs,
     a tab that films (`busy`), and one tab in the background for the reminders and the device. */
 export async function connectEvents(busy = () => false) {
-  if (DEMO) { (await import('./demo.js')).connectDemo(); return; }           // no server events online: the page listens to the board itself
+  if (ONLINE) { (await import('./online.js')).connectOnline(); return; }       // no server events online: the page listens to the board itself
   // The server prefers a window that may already use the camera: a hidden permission question would block a recording.
   const permission = await navigator.permissions?.query({ name: 'camera' }).catch(() => null);
   let source = null, lost = false, keeper = !navigator.locks;
@@ -153,6 +169,7 @@ export function useData(path, events = []) {
 // ------------------------------------------------------------ shared data
 export const settings = createStore({});
 export const hasKey = createStore(false);
+export const user = createStore(null);          // online: {name, email, guest}, or null before signing in
 export const courses = createStore([]);
 export const device = createStore({ enabled: false, broker: 'disabled', device: 'offline', recording: { state: 'idle' } });
 export const alerts = createStore({ alerts: [], unread: 0 });
@@ -160,7 +177,7 @@ export const alerts = createStore({ alerts: [], unread: 0 });
 export const loadSettings = async () => { const r = await api.get('settings'); settings.set(r.values); hasKey.set(r.has_api_key); };
 export const loadCourses = async () => courses.set((await api.get('courses')).courses);
 export const loadAlerts = async () => alerts.set(await api.get('alerts'));
-export const loadDevice = async () => device.set(await api.get('device'));
+export const loadDevice = async () => device.set(ONLINE ? { ...device.get(), enabled: true, broker: 'connecting', topic: settings.get()['iot.topic'] } : await api.get('device'));
 
 /** Applies a setting at once and stores it; puts the old value back when the server refuses it. */
 export async function saveSettings(changes) {

@@ -19,30 +19,29 @@ Rien à installer : deux liens à ouvrir dans le navigateur.
 
 ### 1. Le site web
 
-Ouvrir https://eduvision-ai-delta.vercel.app, puis parcourir :
+Ouvrir https://eduvision-ai-delta.vercel.app, cliquer sur **Enter my classroom**, puis se connecter avec un compte ou choisir **Continue as guest**. Chaque compte et chaque invité a son propre espace : cours, documents et réglages y sont enregistrés. L'espace d'un invité est supprimé après 14 jours sans visite.
 
-- **Smart Capture** : le test de la caméra, un tableau photographié et son texte reconnu
-- **My Courses** et **Documents** : les cours et les PDF
-- **3D Classroom Studio** : la salle de classe en 3D
-
-**Tester la caméra** : dans [Smart Capture](https://eduvision-ai-delta.vercel.app/#/capture), cliquer sur **Turn on the camera** et autoriser la caméra de l'ordinateur, puis essayer **Capture board** et **Start recording**. Les photos et vidéos restent dans la page : elles ne sont envoyées nulle part et disparaissent en la quittant.
-
-Les cours et documents du site sont des exemples en lecture seule, et l'assistant n'y répond pas.
+- **Overview** : **Record a voice message** enregistre un message vocal avec le micro. Il est transcrit et résumé dans **Lecture Recordings**
+- **My Courses**, **Timetable** et **Documents** : créer des cours, remplir l'emploi du temps, ajouter des fichiers (4 Mo au plus par fichier)
+- **AI Pedagogical Assistant** : poser une question sur un document ajouté. La réponse cite ses sources
+- **Smart Capture** : photographier un tableau avec la caméra de l'ordinateur. L'IA en lit le texte. Les vidéos filmées ici restent dans la page
+- **3D Classroom Studio** : une salle meublée et équipée est prête. **Test the devices** ouvre la simulation Wokwi à côté de la salle et montre l'état de chaque appareil
+- **Settings** : apparence, profil et compte
 
 ### 2. La simulation de l'ESP32
 
-Ouvrir le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`. Puis appuyer sur les boutons de la carte :
+Dans la salle 3D (**Test the devices**) ou directement dans le [projet Wokwi](https://wokwi.com/projects/483750437542796289), appuyer sur le bouton vert de lecture et attendre `MQTT... connected, ready`. Puis appuyer sur les boutons de la carte :
 
 | Bouton dans Wokwi | Résultat dans Wokwi |
 | --- | --- |
 | Rouge | La LED rouge clignote : photo demandée |
 | Vert, ou noir sur la caméra | La LED bleue s'allume : enregistrement simulé. Un second appui l'éteint |
 
-La simulation et le test de la caméra sont indépendants : les boutons de Wokwi ne déclenchent rien sur le site. Le site indique seulement si la simulation est connectée.
+Les boutons de Wokwi ne déclenchent ni la caméra ni le micro du visiteur. Le site montre seulement l'état de la carte et de ses composants.
 
 ## Fonctionnement
 
-Dans la version complète (code source de ce dépôt) :
+Avec l'application installée sur un ordinateur (code source de ce dépôt) :
 
 1. On appuie sur un bouton de l'ESP32. La carte publie un message MQTT.
 2. L'application le reçoit et déclenche la caméra. La LED bleue reste allumée pendant l'enregistrement.
@@ -97,8 +96,9 @@ Wokwi ne simule pas de capteur d'image : l'ESP32 décide **quand** filmer. La we
 | `scripts/` | lancement, import des modèles, création des schémas et des données d'exemple |
 | `tests/` | tests automatiques |
 | `api/`, `demo/` | site en ligne (Vercel) et ses données d'exemple |
+| `online/` | script de la base de données des comptes et des espaces en ligne |
 | `docs/` | schémas, images et [notes techniques](docs/SMART_CLASSROOM.md) |
 
 ## Données et sécurité
 
-Le site ne contient que des données d'exemple. Aucune clé d'accès n'est publiée dans ce dépôt.
+Aucune clé d'accès n'est publiée dans ce dépôt ni envoyée au navigateur : la clé de l'IA reste sur le serveur. Les espaces en ligne sont dans une base privée, que seul le serveur peut lire. Les textes, images et sons ajoutés sont envoyés au service d'IA (Groq) pour être lus.

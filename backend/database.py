@@ -3,6 +3,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from backend import online
 from config.settings import DB_PATH, DATA_DIR as ROOT, IMAGE_DIR, AUDIO_DIR, VIDEO_DIR, PDF_DIR
 
 
@@ -11,7 +12,7 @@ def now_iso():
 
 
 def db():
-    con = sqlite3.connect(DB_PATH, timeout=20)
+    con = online.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     con.execute('PRAGMA foreign_keys = ON')
     return con

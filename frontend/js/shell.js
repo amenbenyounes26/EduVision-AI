@@ -1,5 +1,5 @@
 // Window frame: sidebar, top bar, global search, notifications.
-import { html, useState, useEffect, useRef, DEMO, api, route, go, pathOf, settings, saveSettings, courses, device, alerts, online, stopped, loadAlerts, debounce, fmtWhen, fmtDuration } from './core.js';
+import { html, useState, useEffect, useRef, ONLINE, user, api, route, go, pathOf, settings, saveSettings, courses, device, alerts, online, stopped, loadAlerts, debounce, fmtWhen, fmtDuration } from './core.js';
 import { Icon, Button, openMenu, openModal, attempt, cx, Empty, CourseTag, Dot, confirm, hasDialog } from './ui.js';
 import { camera, takePicture } from './camera.js';
 
@@ -138,18 +138,23 @@ async function stopServer() {
   attempt(async () => { await api.post('system/stop'); stopped.set(true); });
 }
 
+export async function signOut() {
+  if (user.get()?.guest && !(await confirm({ title: 'Leave the guest space?', text: 'You cannot come back to it afterwards: its courses and documents are lost.', action: 'Leave' }))) return;
+  attempt(async () => { await api.del('session'); location.hash = '#/'; location.reload(); });
+}
+
 function Topbar({ title }) {
   const s = settings.use(), { unread } = alerts.use(), [panel, setPanel] = useState(false);
   useEffect(() => route.subscribe(() => setPanel(false)), []);
-  const name = s['profile.name'] || '', initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  const name = s['profile.name'] || user.get()?.name || (user.get()?.guest ? 'Guest' : ''), initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
   return html`<header class="topbar"><h1 class="title clip">${title}</h1>
     <button type="button" class="globalsearch" aria-label="Search" onClick=${openSearch}><${Icon} name="search" size=${16} /><span>Search</span><kbd>Ctrl K</kbd></button>
-    ${DEMO ? html`<span class="demo-note">Online demo, read only</span>` : html`<${CapturePill} />`}
+    <${CapturePill} />
     <${Button} kind="ghost" icon=${isDark(s) ? 'sun' : 'moon'} tip=${isDark(s) ? 'Light mode' : 'Dark mode'} onClick=${() => save({ 'appearance.theme': isDark(s) ? 'light' : 'dark' })} />
     <span class="bell"><${Button} kind="ghost" icon="bell" tip=${unread ? `${unread} unread notifications` : 'Notifications'} class=${panel && 'on'} onClick=${() => setPanel(!panel)} />${unread > 0 && html`<i />`}</span>
     <button type="button" class="avatar" aria-label="Profile" data-tip=${name || 'Set your profile'} onClick=${(e) => openMenu(e, [
       { label: 'Profile', icon: 'user', run: () => go('settings/profile') }, { label: 'Appearance', icon: 'palette', run: () => go('settings/appearance') }, null,
-      { label: 'All settings', icon: 'settings-2', run: () => go('settings') }, ...(DEMO ? [] : [{ label: 'Stop EduVision AI', icon: 'power', run: stopServer }])], { title: name || 'No name yet' })}>${initials || html`<${Icon} name="user" size=${17} />`}</button>
+      { label: 'All settings', icon: 'settings-2', run: () => go('settings') }, ONLINE ? { label: 'Sign out', icon: 'log-out', run: signOut } : { label: 'Stop EduVision AI', icon: 'power', run: stopServer }], { title: name || 'No name yet' })}>${initials || html`<${Icon} name="user" size=${17} />`}</button>
     ${panel && html`<${Notifications} close=${() => setPanel(false)} />`}</header>`;
 }
 

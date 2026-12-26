@@ -6,6 +6,7 @@
     { "source": "/(.*)", "destination": "/api/index" }
   ],
   "functions": {
-    "api/index.py": { "maxDuration": 30, "excludeFiles": "{docs,hardware,tests,desktop,simulators,storage,archive}/**" }
-  }
+    "api/index.py": { "maxDuration": 300, "excludeFiles": "{docs,hardware,tests,desktop,simulators,storage,archive,online}/**" }
+  },
+  "crons": [{ "path": "/api/v2/daily", "schedule": "0 5 * * *" }]
 }

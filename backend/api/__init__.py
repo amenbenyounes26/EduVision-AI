@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, jsonify, request
 
 from backend.services.intake import Duplicate
-from config.settings import API_TOKEN, DEMO
+from config.settings import API_TOKEN, ONLINE
 
 app_api = Blueprint("app_api", __name__)
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -14,9 +14,9 @@ log = logging.getLogger("eduvision.api")
 
 def guard():
     """Only this computer uses the application. Other devices need the token, or may only send captures."""
-    if DEMO:
-        from backend import demo
-        return demo.guard()
+    if ONLINE:
+        from backend import online
+        return online.guard()
     host = urlsplit(f"//{request.host}").hostname
     origin = request.headers.get("Origin")
     if origin and urlsplit(origin).netloc != request.host:
@@ -88,3 +88,6 @@ def _crash(exc):
 
 
 from backend.api import learning, media, studio, system  # noqa: E402,F401  (register the routes)
+
+if ONLINE:
+    from backend.api import session  # noqa: E402,F401

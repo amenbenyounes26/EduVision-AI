@@ -28,7 +28,6 @@ kbd { font: 500 11.5px var(--font); color: var(--muted); border: 1px solid var(-
 .capture-pill { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px; border-radius: 12px; font-weight: 500; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
 .capture-pill:hover { background: var(--hover); }
 .capture-pill.recording { background: color-mix(in oklab, var(--rec) 16%, transparent); color: var(--rec); }
-.demo-note { padding: 0 6px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
 .led { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .led.ok { background: var(--ok); } .led.warn { background: var(--warn); } .led.error { background: var(--error); }
 .led.rec { background: var(--rec); animation: pulse 1.4s infinite; }

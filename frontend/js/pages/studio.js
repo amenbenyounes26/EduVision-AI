@@ -1,10 +1,12 @@
 // 3D Classroom Studio: classrooms, editor (library, hierarchy, properties), virtual camera and IoT recording.
-import { html, useState, useEffect, useRef, useMemo, api, go, useData, device, settings, courses, uploadFile, fmtWhen, fmtSize, fmtDuration, plural, setLeaveGuard, clamp } from '../core.js';
+import { html, useState, useEffect, useRef, useMemo, api, go, useData, device, settings, courses, uploadFile, fmtWhen, fmtSize, fmtDuration, plural, setLeaveGuard, clamp, ONLINE } from '../core.js';
 import { Icon, Button, ActionButton, Load, Empty, Skeleton, Failed, Segmented, Select, SearchBox, Field, Input, Toggle, DropArea, openMenu, openModal, promptText, confirm, attempt, toast, pickFiles, useSubmit, hasDialog, cx } from '../ui.js';
 import { isDark, useElapsed } from '../shell.js';
 import { camera, startRecording, stopRecording, watchCamera, openCamera } from '../camera.js';
 import { LiveVideo } from './capture.js';
-import { TYPES, DEFAULT_CAMERA, newObject, newScene, uid } from '../studio/catalog.js';
+import { TYPES, DEFAULT_CAMERA, newObject, newScene, newKit, uid } from '../studio/catalog.js';
+import { TestPanel } from '../studio/test.js';
+import { board, photoLight } from '../board.js';
 import { Viewport, loadModel, picture } from '../studio/viewport.js';
 import { letterPixels } from '../studio/coverage.js';
 
@@ -23,7 +25,7 @@ function Classrooms() {
     { label: 'Duplicate', icon: 'copy', run: () => attempt(async () => { const full = await api.get('classrooms/' + c.id); const { id } = await api.post('classrooms', { name: `${c.name} copy`.slice(0, 120), scene: full.scene }); if (full.thumbnail) await api.patch('classrooms/' + id, { thumbnail: full.thumbnail }); from.reload(); }) }, null,
     { label: 'Delete', icon: 'trash-2', danger: true, run: async () => (await confirm({ title: `Delete “${c.name}”?`, text: 'Your imported 3D models are kept.' })) && attempt(async () => { await api.del('classrooms/' + c.id); from.reload(); }, 'Classroom deleted') }]);
   return html`<div class="studio-list"><${Load} from=${from} skeleton=${html`<${Skeleton} rows=${3} height=${240} grid />`}>${({ classrooms }) => (classrooms.length ? html`<div class="toolbar"><span class="muted">${plural(classrooms.length, 'classroom')}</span><span class="grow" /><${Button} kind="primary" icon="plus" onClick=${create}>New classroom<//></div>
-    <div class="card-grid">${classrooms.map((c) => html`<div class="card tile" key=${c.id} onContextMenu=${(e) => actions(e, c)}><a class="cover" href=${'#/studio/' + c.id}><div class="thumb">${c.thumbnail ? html`<img src=${c.thumbnail} alt="" />` : html`<${Icon} name="box" size=${34} />`}</div><div class="tile-body"><strong class="clip">${c.name}</strong><span class="small muted num">${plural(c.objects, 'object')}, ${fmtWhen(c.updated_at)}</span></div></a><${Button} class="more" size="small" icon="ellipsis" tip="More" onClick=${(e) => actions(e, c)} /></div>`)}</div>`
+    <div class="card-grid">${classrooms.map((c) => html`<div class="card tile" key=${c.id} onContextMenu=${(e) => actions(e, c)}><a class="cover" href=${'#/studio/' + c.id}><div class="thumb">${c.thumbnail ? html`<img src=${c.thumbnail} alt="" />` : html`<${Icon} name="box" size=${34} />`}</div><div class="tile-body"><strong class="clip">${c.name}</strong><span class="small muted num">${plural(c.objects, 'object')}, ${fmtWhen(c.updated_at)}</span></div></a><div class="row tile-test"><${Button} size="small" icon="flask-conical" onClick=${() => go(`studio/${c.id}?test=1`)}>Test the devices<//></div><${Button} class="more" size="small" icon="ellipsis" tip="More" onClick=${(e) => actions(e, c)} /></div>`)}</div>`
     : html`<div class="card"><${Empty} icon="box" title="No classroom yet" text="Build your classroom in 3D, find the best place for the board camera, and import your own models."><${Button} kind="primary" icon="plus" onClick=${create}>New classroom<//><//></div>`)}<//></div>`;
 }
 
@@ -94,7 +96,7 @@ function RecordControls() {
 function CameraPanel({ o, patch, coverage, objects, view }) {
   const c = { ...DEFAULT_CAMERA, ...o.camera }, set = (k) => (v) => patch({ camera: { ...c, [k]: v } }), boards = objects.filter((x) => x.type === 'whiteboard'), best = coverage?.[0];
   const aim = (board) => { const rotation = view.current.aimAt(o.id, board.id); if (rotation) patch({ rotation }); };
-  return html`<div class="panel-title"><h3>Record</h3></div><${RecordControls} /><div class="panel-title"><h3>Camera view</h3></div><${Num} label="Field of view" value=${c.fov} step=${1} min=${10} max=${120} unit="°" onCommit=${set('fov')} /><input type="range" aria-label="Field of view" min="10" max="120" value=${c.fov} onInput=${(e) => set('fov')(Number(e.target.value))} />
+  return html`${!ONLINE && html`<div class="panel-title"><h3>Record</h3></div><${RecordControls} />`}<div class="panel-title"><h3>Camera view</h3></div><${Num} label="Field of view" value=${c.fov} step=${1} min=${10} max=${120} unit="°" onCommit=${set('fov')} /><input type="range" aria-label="Field of view" min="10" max="120" value=${c.fov} onInput=${(e) => set('fov')(Number(e.target.value))} />
     <div class="row between"><span class="small">Image shape</span><${Segmented} label="Image shape" value=${ASPECTS.find((a) => Math.abs(a.value - c.aspect) < 0.01)?.value} options=${ASPECTS} onChange=${set('aspect')} /></div><div class="vec two"><${Num} label="Range" value=${c.range} step=${0.5} min=${0.5} max=${50} unit="m" onCommit=${set('range')} /><${Num} label="Width" value=${c.width} step=${160} min=${160} max=${7680} unit="px" onCommit=${set('width')} /></div>
     <${Button} icon="crosshair" disabled=${!boards.length} onClick=${(e) => (boards.length === 1 ? aim(boards[0]) : openMenu(e, boards.map((b) => ({ label: b.name, icon: 'presentation', run: () => aim(b) }))))}>Aim at whiteboard<//>
     ${!boards.length ? html`<p class="small muted">Add a whiteboard to see which part of it is captured.</p>` : best && html`<div class="coverage"><div class="row between"><strong>${best.name}</strong><b class="num">${Math.round(best.fraction * 100)}%</b></div><div class="progress"><i style=${`width:${best.fraction * 100}%`} /></div>
@@ -143,9 +145,9 @@ function RecordPanel({ close }) {
 }
 
 // ------------------------------------------------------------ editor
-function Editor({ id, first, models }) {
-  const [name, setName] = useState(first.name), [scene, setScene] = useState(first.scene), [selected, setSelected] = useState(null), [saved, setSaved] = useState(true), [tool, setTool] = useState('translate'), [snap, setSnap] = useState(true), [grid, setGrid] = useState(true), [left, setLeft] = useState('library'), [record, setRecord] = useState(false), [coverage, setCoverage] = useState(null), [large, setLarge] = useState(false), [failed, setFailed] = useState(null), [, redraw] = useState(0);
-  const host = useRef(), view = useRef(), drag = useRef(), state = useRef(scene), past = useRef([]), future = useRef([]), copied = useRef(), frame = useRef(), lastKey = useRef([]), s = settings.use(), d = device.use();
+function Editor({ id, first, models, test }) {
+  const [name, setName] = useState(first.name), [scene, setScene] = useState(first.scene), [selected, setSelected] = useState(null), [saved, setSaved] = useState(true), [tool, setTool] = useState('translate'), [snap, setSnap] = useState(true), [grid, setGrid] = useState(true), [left, setLeft] = useState('library'), [record, setRecord] = useState(false), [testing, setTesting] = useState(!!test), [coverage, setCoverage] = useState(null), [large, setLarge] = useState(false), [failed, setFailed] = useState(null), [, redraw] = useState(0);
+  const host = useRef(), view = useRef(), drag = useRef(), state = useRef(scene), past = useRef([]), future = useRef([]), copied = useRef(), frame = useRef(), lastKey = useRef([]), s = settings.use(), d = device.use(), b = board.use();
   const chosen = scene.objects.find((o) => o.id === selected);
 
   /** Every change goes through here. Rapid changes of the same value (a slider) make one undo step. */
@@ -170,6 +172,11 @@ function Editor({ id, first, models }) {
     else if (known && known.size.y > 1) o.position[1] = 0;                           // stands on the floor, tripods and boards on wheels included
     insert([o]);
   };
+  const addKit = () => {                                          // on the teacher's desk, or in the middle of the room
+    const desk = state.current.objects.find((o) => o.type === 'teacher_desk'), [x, , z] = desk?.position || [0, 0, 0], top = desk ? view.current.size(desk.id)?.[1] || 0.75 : 0.75;
+    const objects = state.current.objects.some((o) => o.camera?.iot) ? state.current.objects : state.current.objects.map((o, i, all) => (o === all.find((c) => c.type === 'camera') ? { ...o, camera: { ...DEFAULT_CAMERA, ...o.camera, iot: true }, pins: 'OV2640, 11 pins' } : o));
+    change({ ...state.current, objects: [...objects, ...newKit([x, top, z])] });
+  };
   const copyOf = (o, shift) => { const twin = JSON.parse(JSON.stringify(o)); return { ...twin, id: uid(), name: unique(o.name), position: twin.position.map((v, i) => v + shift[i]) }; };
   const duplicate = () => chosen && insert([copyOf(chosen, [0.5, 0, 0.5])]);
   const remove = () => { if (!chosen) return; change({ ...state.current, objects: state.current.objects.filter((o) => o.id !== selected) }); setSelected(null); };
@@ -193,7 +200,8 @@ function Editor({ id, first, models }) {
   useEffect(() => { view.current?.tool(tool, snap); }, [tool, snap]);
   useEffect(() => { view.current?.toggleGrid(grid); }, [grid]);
   useEffect(() => { view.current?.colors(isDark(s), s['appearance.accent']); }, [s['appearance.theme'], s['appearance.accent']]);
-  useEffect(() => { const on = d.recording.state !== 'idle'; view.current?.setRecording(d.recording.state === 'recording'); if (on) setRecord(true); }, [d.recording.state]);
+  useEffect(() => { if (d.recording.state !== 'idle') setRecord(true); }, [d.recording.state]);
+  useEffect(() => { view.current?.setRecording(d.recording.state === 'recording' || b.recording); view.current?.setBoard({ power: b.online, blue: b.recording, red: photoLight(b) }); }, [d.recording.state, b]);
   useEffect(() => {                                              // the corner picture follows its frame
     const place = () => { if (!view.current) return; if (chosen?.type !== 'camera' || chosen.hidden || !frame.current) { view.current.showView(null); return; } const a = host.current.getBoundingClientRect(), b = frame.current.getBoundingClientRect(); view.current.showView(selected, { x: b.left - a.left, y: b.top - a.top, width: b.width, height: b.height }); };
     place();
@@ -222,24 +230,24 @@ function Editor({ id, first, models }) {
     return () => document.removeEventListener('keydown', keys);
   });
   const drop = (e) => { const files = [...e.dataTransfer.files]; if (files.length) { e.preventDefault(); e.stopPropagation(); const at = view.current.floorPoint(e); importModel(files, null, (m) => add({ type: m.category, model_id: m.id, name: m.name }, at)); } else if (drag.current) { e.preventDefault(); add(drag.current, view.current.floorPoint(e)); drag.current = null; } };
-  return html`<div class="studio"><header class="card studio-bar"><${Button} kind="ghost" icon="arrow-left" tip="All classrooms" onClick=${() => go('studio')} /><button type="button" class="studio-name clip" data-tip="Rename" onClick=${() => promptText({ title: 'Rename classroom', label: 'Name', value: name, save: async (n) => { await api.patch('classrooms/' + id, { name: n }); setName(n); } })}>${name}</button><span class="small muted">${saved ? 'Saved' : 'Not saved'}</span><span class="grow" />
+  return html`<div class=${cx('studio', testing && 'testing')}><header class="card studio-bar"><${Button} kind="ghost" icon="arrow-left" tip="All classrooms" onClick=${() => go('studio')} /><button type="button" class="studio-name clip" data-tip="Rename" onClick=${() => promptText({ title: 'Rename classroom', label: 'Name', value: name, save: async (n) => { await api.patch('classrooms/' + id, { name: n }); setName(n); } })}>${name}</button><span class="small muted">${saved ? 'Saved' : 'Not saved'}</span><span class="grow" />
       <${Segmented} label="Tool" value=${tool} onChange=${setTool} options=${[{ value: null, icon: 'mouse-pointer-2', tip: 'Select (Q)' }, { value: 'translate', icon: 'move-3d', tip: 'Move (W)' }, { value: 'rotate', icon: 'rotate-3d', tip: 'Rotate (E)' }, { value: 'scale', icon: 'scale-3d', tip: 'Scale (R)' }]} />
       <${Button} kind=${cx('ghost', snap && 'on')} icon="magnet" tip="Snap to 10 cm and 15 degrees" onClick=${() => setSnap(!snap)} /><${Button} kind=${cx('ghost', grid && 'on')} icon="grid-3x3" tip="Grid (G)" onClick=${() => setGrid(!grid)} /><${Button} kind="ghost" icon="undo-2" tip="Undo (Ctrl Z)" disabled=${!past.current.length} onClick=${undo} /><${Button} kind="ghost" icon="redo-2" tip="Redo (Ctrl Y)" disabled=${!future.current.length} onClick=${redo} />
       <${Button} kind="ghost" icon="video" tip="View" onClick=${(e) => openMenu(e, [['home', 'Whole room', 'house'], ['top', 'From above', 'square'], ['front', 'From the back of the room', 'presentation'], ['side', 'From the side', 'panel-left']].map(([v, label, icon]) => ({ label, icon, run: () => view.current.view(v) })))} /><span class="grow" />
-      <${Button} icon="cctv" class=${record && 'on'} onClick=${() => setRecord(!record)}>${d.recording.state === 'recording' ? html`<span class="led rec inline" /> Recording` : 'Record'}<//><${ActionButton} kind="primary" icon="save" disabled=${saved} run=${save}>Save<//></header>
+      <${Button} icon="flask-conical" class=${testing && 'on'} tip="Runs the Wokwi simulation of the devices in this room" onClick=${() => { setTesting(!testing); setRecord(false); }}>Test<//>${!ONLINE && html`<${Button} icon="cctv" class=${record && 'on'} onClick=${() => setRecord(!record)}>${d.recording.state === 'recording' ? html`<span class="led rec inline" /> Recording` : 'Record'}<//>`}<${ActionButton} kind="primary" icon="save" disabled=${saved} run=${save}>Save<//></header>
     <aside class="card studio-side"><${Segmented} label="Panel" value=${left} onChange=${setLeft} options=${[{ value: 'library', label: 'Library' }, { value: 'tree', label: 'Objects', count: scene.objects.length }]} />${left === 'library' ? html`<${LibraryPanel} models=${models} add=${add} drag=${drag} />` : html`<${Hierarchy} objects=${scene.objects} selected=${selected} select=${setSelected} patchOf=${patchOf} act=${act} />`}</aside>
     <div class="card studio-view" onDragOver=${(e) => e.preventDefault()} onDrop=${drop}><div class="canvas" ref=${host} />${failed && html`<${Empty} icon="monitor-x" title="3D is not available" text=${`The graphics driver refused to start: ${failed.message}`} />`}
       ${chosen?.type === 'camera' && !chosen.hidden && html`<div class=${cx('camera-view', large && 'large')} ref=${frame} style=${`aspect-ratio:${chosen.camera?.aspect || DEFAULT_CAMERA.aspect}`}><span>What ${chosen.name} sees</span><button type="button" aria-label=${large ? 'Smaller' : 'Larger'} onClick=${() => setLarge(!large)}><${Icon} name=${large ? 'minimize-2' : 'maximize-2'} size=${14} /></button></div>`}
-      ${record && html`<${RecordPanel} close=${() => setRecord(false)} />`}</div>
+      ${record && !testing && html`<${RecordPanel} close=${() => setRecord(false)} />`}${testing && html`<${TestPanel} objects=${scene.objects} select=${(oid) => { setSelected(oid); view.current.focus(oid); }} addKit=${addKit} close=${() => setTesting(false)} />`}</div>
     <aside class="card studio-side"><${Properties} key=${selected} o=${chosen} objects=${scene.objects} models=${models} patch=${(data) => patchOf(selected, data)} room=${scene.room} setRoom=${setRoom} coverage=${coverage} view=${view} act=${act} />
       ${chosen && html`<div class="row studio-actions"><${Button} size="small" icon="copy" onClick=${duplicate}>Duplicate<//><${Button} size="small" icon=${chosen.hidden ? 'eye' : 'eye-off'} tip=${chosen.hidden ? 'Show' : 'Hide'} onClick=${() => patchOf(selected, { hidden: !chosen.hidden })} /><span class="grow" /><${Button} size="small" kind="danger" icon="trash-2" onClick=${remove}>Delete<//></div>`}</aside></div>`;
 }
 
-function Open({ id }) {
+function Open({ id, test }) {
   const [first, setFirst] = useState(null), [error, setError] = useState(null), models = useData('models', ['models']);
   useEffect(() => { api.get('classrooms/' + id).then((c) => { c.scene.room = { width: 8, depth: 9, height: 3, walls: true, light: 1, ...c.scene.room }; setFirst(c); }, setError); }, [id]);
   if (error || models.error) return html`<div class="card"><${Failed} error=${error || models.error} retry=${() => go('studio')} /></div>`;
   if (!first || !models.data) return html`<${Skeleton} rows=${1} height=${600} />`;
-  return html`<${Editor} id=${id} first=${first} models=${models.data.models} />`;
+  return html`<${Editor} id=${id} first=${first} models=${models.data.models} test=${test} />`;
 }
-export default ({ id }) => (id ? html`<${Open} id=${id} key=${id} />` : html`<${Classrooms} />`);
+export default ({ id, query }) => (id ? html`<${Open} id=${id} key=${id} test=${query?.test} />` : html`<${Classrooms} />`);

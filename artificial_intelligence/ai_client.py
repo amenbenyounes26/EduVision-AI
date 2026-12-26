@@ -14,6 +14,7 @@ import time
 
 import requests
 
+from backend import online
 from backend.services import store
 
 CHAT_FALLBACKS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
@@ -52,13 +53,15 @@ def _request(path, timeout, **kwargs):
         raise RuntimeError("No AI key configured. Add it in Settings, AI provider.")
     url = store.get("ai.base_url").rstrip("/") + path
     method = "GET" if path == "/models" else "POST"
-    response = requests.request(method, url, headers={"Authorization": f"Bearer {key}"}, timeout=timeout, **kwargs)
+    online.count_ai()
+    with online.unlocked():
+        response = requests.request(method, url, headers={"Authorization": f"Bearer {key}"}, timeout=timeout, **kwargs)
     if not response.ok:
         try:
             message = response.json().get("error", {}).get("message", response.text)
         except ValueError:
             message = response.text
-        raise GroqError(response.status_code, message)
+        raise GroqError(response.status_code, re.sub(r"organization `?org_\w+`?", "this account", str(message)))
     return response
 
 
@@ -97,7 +100,8 @@ def _create(models, messages, max_tokens, timeout=180, send=None, **extra):
                 raise
             m = _RETRY_IN_RE.search(exc.message)
             wait = float(m.group(1)) / (1000 if m.group(2) == "ms" else 1) if m else 0
-            time.sleep(max(wait, 2.0 * (attempt + 1)) * random.uniform(1.0, 2.0))
+            with online.unlocked():
+                time.sleep(max(wait, 2.0 * (attempt + 1)) * random.uniform(1.0, 2.0))
 
 
 def _image_data_url(path):

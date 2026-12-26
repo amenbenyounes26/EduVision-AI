@@ -8,8 +8,8 @@ from backend.database import db, now_iso
 from backend.services import captures, documents, events, files, intake, jobs, recordings, store
 
 
-def _send(stored, name=None, mime=None):
-    return send_file(files.absolute(stored), mimetype=mime, as_attachment=name is not None, download_name=name, conditional=True, max_age=0)
+def _send(stored, name=None, mime=None, max_age=0):
+    return send_file(files.absolute(stored), mimetype=mime, as_attachment=name is not None, download_name=name, conditional=True, max_age=max_age)
 
 
 # ---------------------------------------------------------------- captures
@@ -86,7 +86,8 @@ def list_recordings():
 @app_api.post("/recordings")
 def add_recording():
     form = request.form
-    return jsonify(id=intake.lecture(upload(), form.get("recorded_at"), form.get("title"), number("subject_id"))), 201
+    return jsonify(id=intake.lecture(upload(), form.get("recorded_at"), form.get("title"), number("subject_id"),
+                                     min(max(float(form.get("duration") or 0), 0), 86400))), 201
 
 
 @app_api.post("/recordings/live/<session>")

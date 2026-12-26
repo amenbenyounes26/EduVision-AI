@@ -9,7 +9,7 @@ from pathlib import Path
 from backend.database import add_media, create_alert, db, now_iso
 from backend.schema import row_json
 from backend.services import classification, documents, events, files, jobs, rag, store
-from config.settings import AUDIO_DIR, CACHE_DIR, DATA_DIR, IMAGE_DIR, PDF_DIR, VIDEO_DIR
+from config.settings import AUDIO_DIR, CACHE_DIR, DATA_DIR, IMAGE_DIR, ONLINE, PDF_DIR, VIDEO_DIR
 
 AUDIO = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".flac", ".aac", ".opus"}
 VIDEO = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v"}
@@ -44,8 +44,20 @@ def _ffmpeg(*args, timeout=3600):
         raise RuntimeError("FFmpeg: " + (r.stderr or "unknown error")[-400:])
 
 
+def _look(path):
+    """Online there is no FFmpeg: the first bytes tell the kind of file. The duration comes from the page or from the transcript."""
+    with open(path, "rb") as f:
+        head = f.read(8192)
+    if not (head.startswith((b"\x1a\x45\xdf\xa3", b"ID3", b"RIFF", b"OggS", b"fLaC")) or head[4:8] == b"ftyp" or (head[:1] == b"\xff" and head[1:2] >= b"\xe0")):
+        raise ValueError("This file is not a readable audio or video file")
+    suffix = Path(path).suffix.lower()
+    return None, any(x in head for x in (b"V_VP", b"V_AV1", b"V_MPEG")) if suffix == ".webm" else suffix in VIDEO, True
+
+
 def probe(path):
     """(duration, has_video, has_audio); raises ValueError when the file is not a readable media file."""
+    if ONLINE:
+        return _look(path)
     tool = shutil.which("ffprobe")
     if not tool:
         raise RuntimeError("FFmpeg is not installed: lecture files cannot be read")
@@ -61,14 +73,14 @@ def probe(path):
     return (float(duration) if duration else None), video, audio
 
 
-def register(media_id, kind, source="upload", when=None, title=None, subject_id=None):
+def register(media_id, kind, source="upload", when=None, title=None, subject_id=None, duration=None):
     when = when or now_iso()
     with db() as c:
         m = c.execute("SELECT * FROM media WHERE id=?", (media_id,)).fetchone()
         path = DATA_DIR / m["path"]
         fields = {"media_id": media_id, "session_id": m["session_id"], "kind": kind, "title": title or Path(m["original_name"] or path).stem,
                   "subject_id": subject_id, "path": m["path"], "mime": MIME.get(path.suffix.lower(), f"{kind}/webm"), "size": path.stat().st_size,
-                  "status": "queued", "source": source, "recorded_at": when, "updated_at": now_iso(), **(MANUAL if subject_id else {})}
+                  "duration": duration or None, "status": "queued", "source": source, "recorded_at": when, "updated_at": now_iso(), **(MANUAL if subject_id else {})}
         rid = c.execute(f"INSERT INTO recordings({','.join(fields)}) VALUES ({','.join('?' * len(fields))})", tuple(fields.values())).lastrowid
     jobs.enqueue("recording", rid)
     events.publish("recordings", id=rid, status="queued")
@@ -85,6 +97,8 @@ def process(rid):
 def _playable(rec, source, has_video):
     """Browser recordings have no seek index, and AVI/MOV/MKV/MP4 may not play in the app: a clean copy is made for the player."""
     suffix = source.suffix.lower()
+    if ONLINE:
+        return None, MIME.get(suffix) or ("video/webm" if has_video else "audio/webm")
     if not has_video and suffix in (".mp3", ".wav", ".ogg", ".flac"):
         return None, MIME[suffix]
     folder = (VIDEO_DIR if has_video else AUDIO_DIR) / "playable"
@@ -109,6 +123,7 @@ def _process(rid):
         source = files.absolute(rec["path"])
         _set(rid, status="preparing", error=None)
         duration, has_video, has_audio = probe(source)
+        duration = duration or rec["duration"]
         if not rec["web_path"]:
             playable, mime = _playable(rec, source, has_video)
             if playable:
@@ -117,12 +132,14 @@ def _process(rid):
         else:
             duration = probe(files.absolute(rec["web_path"]))[0] or duration
         _set(rid, duration=duration, kind="video" if has_video else "audio")
-        if has_video and store.get("camera.board_frames"):
+        if has_video and store.get("camera.board_frames") and not ONLINE:
             jobs.enqueue("board_frames", rid)
         language, segments = None, []
         if has_audio:
             _set(rid, status="transcribing")
             language, segments = _transcribe(rid, source)
+            if segments and not duration:
+                _set(rid, duration=segments[-1]["end"])
         _set(rid, language=language, segments=json.dumps(segments, ensure_ascii=False))
         if not get(rid)["class_locked"]:
             _classify(rid)
@@ -166,6 +183,8 @@ def _transcribe(rid, source):
 
     if store.get("speech.engine") == "cloud":
         from artificial_intelligence.ai_client import transcribe_cloud
+        if ONLINE:
+            return transcribe_cloud(source)
         with tempfile.TemporaryDirectory(prefix="eduvision_") as temp:   # 16 kHz mono keeps an hour under the 25 MB limit
             small = Path(temp) / "audio.mp3"
             _ffmpeg("-i", source, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", small)

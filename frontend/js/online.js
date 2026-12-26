@@ -1,6 +1,6 @@
-// Online demo: shows whether the Wokwi simulation is running (small MQTT client that only listens) and tests the camera of the visitor.
-// The buttons of the board do nothing here: the camera only starts from a button of the page, and nothing leaves the browser.
-import { api, device, emit } from './core.js';
+// Online version: shows what the Wokwi board does (small MQTT client that only listens), starts the waiting work of the server, and records
+// the camera test. The buttons of the board do nothing to the visitor's computer: the camera only starts from a button of the page.
+import { api, device, emit, user, work } from './core.js';
 
 const text = new TextEncoder(), read = new TextDecoder();
 const string = (s) => { const b = text.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
@@ -47,17 +47,43 @@ function openMqtt(url, topics, { ready, message, closed }) {
 let link = null, topic = '', status = null;
 const update = (changes) => { status = { ...status, ...changes }; emit({ type: 'device', ...status }); };
 
-export function connectDemo() {
+// ------------------------------------------------------------ waiting work (reading, transcription, summaries)
+let running = false, again = false;
+const refresh = () => ['captures', 'recordings', 'documents'].forEach((type) => emit({ type }));
+
+/** The server works during this request only. The lists are refreshed meanwhile to show the progress. */
+async function runWork() {
+  if (running) { again = true; return; }
+  running = true;
+  const timer = setInterval(refresh, 3500);
+  do {
+    again = false;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try { await api.post('jobs/run'); break; } catch { await new Promise((r) => setTimeout(r, 4000)); }
+    }
+  } while (again);
+  running = false;
+  clearInterval(timer);
+  refresh();
+  ['alert', 'courses'].forEach((type) => emit({ type }));
+}
+
+export function connectOnline() {
+  work.start = runWork;
+  if (!user.get().guest) runWork();                                      // what an earlier visit left unfinished
   status = device.get();
   topic = status.topic;
-  let timer = null, delay = 2000;
+  let timer = null, delay = 2000, silent = null;
+  // The broker keeps the last state of a simulation closed abruptly: only a live message counts. The board speaks every 15 seconds.
+  const heard = (state) => { clearTimeout(silent); if (state !== 'offline') silent = setTimeout(() => update({ device: 'offline' }), 40000); update({ device: state }); };
   const poll = () => api.get('device').then((s) => !link && update(s)).catch(() => {});
-  const open = () => openMqtt('wss://broker.hivemq.com:8884/mqtt', [topic + '/state'], {
+  const open = () => openMqtt('wss://broker.hivemq.com:8884/mqtt', [topic + '/state', topic + '/event'], {
     ready() { link = true; delay = 2000; clearInterval(timer); timer = null; update({ broker: 'connected' }); },
-    message(name, payload) {
+    message(name, payload, kept) {
       let data;
       try { data = JSON.parse(payload); } catch { return; }
-      if (name === topic + '/state' && ['idle', 'recording', 'offline'].includes(data?.state)) update({ device: data.state });
+      if (name === topic + '/state' && ['idle', 'recording', 'offline'].includes(data?.state)) heard(kept ? 'offline' : data.state);
+      if (name === topic + '/event' && !kept) emit({ type: 'board', name: data?.type });
     },
     closed() {
       link = null;

@@ -192,11 +192,11 @@ export class Viewport {
     return o.model_id === 0 ? undefined : this.models.find((m) => m.category === o.type && m.is_default);
   }
   async _shape(item) {
-    const model = this.modelOf(item.data), key = model ? `${model.id}:${model.path}:${model.scale}:${model.rotation_y}` : `stand-in:${item.data.type}`;
+    const model = this.modelOf(item.data), key = model ? `${model.id}:${model.path}:${model.scale}:${model.rotation_y}` : `stand-in:${item.data.type}:${item.data.color}`;
     if (item.key === key) return;
     item.key = key;
     item.lens = null;
-    if (!model) { this._put(item, standIn(item.data.type), true); return; }
+    if (!model) { this._put(item, standIn(item.data.type, item.data.color), true); return; }
     try {
       const { scene, lens } = await loadModel(model);
       if (item.key !== key || this.dead) return;
@@ -211,6 +211,7 @@ export class Viewport {
   _put(item, shape, own) {
     if (item.shape) { item.group.remove(item.shape); if (item.own) item.shape.traverse((o) => o.geometry?.dispose()); }
     Object.assign(item, { shape, own });
+    this._light(item);
     item.group.add(shape);
     this._overlay();
   }
@@ -374,6 +375,13 @@ export class Viewport {
     });
     this.onCoverage(report);
     this.draw();
+  }
+  /** Lights of the devices, as the Wokwi board reports them. */
+  setBoard(lit) { this.lit = lit; this.items.forEach((item) => this._light(item)); this.draw(); }
+  _light(item) {
+    if (!['esp32', 'led'].includes(item.data.type)) return;
+    const on = !!this.lit?.[item.data.type === 'esp32' ? 'power' : item.data.color];
+    item.shape?.traverse((o) => { if (o.name === 'glow' && o.material.emissive) o.material.emissiveIntensity = on ? 3.5 : 0; });
   }
   setRecording(on) { if (this.recording !== on) { this.recording = on; this._overlay(); } }
 }

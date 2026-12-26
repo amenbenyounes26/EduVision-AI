@@ -33,17 +33,28 @@ CHOICES = {
 RANGES = {"iot.port": (1, 65535), "iot.ack_timeout": (2, 60), "ai.temperature": (0, 1.5), "notifications.lead_minutes": (1, 180),
           "storage.max_image_mb": (1, 100), "storage.max_audio_mb": (1, 2048), "storage.max_video_mb": (1, 4096), "storage.max_document_mb": (1, 500)}
 
+# Online, these belong to the site and not to the visitor. The address of the AI provider in particular receives the key.
+MANAGED = ("ai.", "speech.", "iot.", "storage.", "wokwi.")
+ONLINE_VALUES = {"iot.enabled": True, "iot.topic": env.MQTT_TOPIC or "eduvision/707340430af52f6d", "iot.allow_camera": False, "ai.semantic_search": False,
+                 "speech.engine": "cloud", "storage.max_image_mb": 4, "storage.max_audio_mb": 4, "storage.max_video_mb": 4, "storage.max_document_mb": 4}
+
+
+def _managed(key):
+    return env.ONLINE and key.startswith(MANAGED)
+
 
 def all_settings():
-    values = dict(DEFAULTS)
+    values = {**DEFAULTS, **(ONLINE_VALUES if env.ONLINE else {})}
     with db() as c:
         for row in c.execute("SELECT key,value FROM settings"):
-            if row["key"] in DEFAULTS:
+            if row["key"] in DEFAULTS and not _managed(row["key"]):
                 values[row["key"]] = json.loads(row["value"])
     return values
 
 
 def get(key):
+    if _managed(key):
+        return ONLINE_VALUES.get(key, DEFAULTS[key])
     with db() as c:
         row = c.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
     return json.loads(row["value"]) if row else DEFAULTS[key]
@@ -76,6 +87,8 @@ def update(changes):
     unknown = set(changes) - set(DEFAULTS)
     if unknown:
         raise ValueError("Unknown setting: " + ", ".join(sorted(unknown)))
+    if any(map(_managed, changes)):
+        raise ValueError("This setting is managed by the online version")
     checked = {k: _check(k, v) for k, v in changes.items()}
     with db() as c:
         for key, value in checked.items():

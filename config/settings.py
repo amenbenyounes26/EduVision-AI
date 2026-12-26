@@ -11,7 +11,7 @@ HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "5000"))
 DEBUG = os.getenv("DEBUG", "false").lower() == "true"
 API_TOKEN = os.getenv("API_TOKEN", "")
-DEMO = os.getenv("EDUVISION_DEMO") == "1"      # read-only online version, see backend/demo.py
+ONLINE = os.getenv("EDUVISION_ONLINE") == "1"      # version hosted for several visitors, see backend/online.py
 MAX_IMAGE_MB = int(os.getenv("MAX_IMAGE_MB", "12"))
 MAX_AUDIO_MB = int(os.getenv("MAX_AUDIO_MB", "25"))
 MAX_VIDEO_MB = int(os.getenv("MAX_VIDEO_MB", "250"))

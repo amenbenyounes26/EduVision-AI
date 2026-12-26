@@ -5,7 +5,7 @@ from backend.api import app_api, body, upload
 from backend.api.media import _send
 from backend.services import classrooms
 from backend.services.devices import link
-from config.settings import DEMO
+from config.settings import ONLINE
 
 
 @app_api.get("/classrooms")
@@ -58,7 +58,8 @@ def replace_model(mid):
 
 @app_api.get("/models/<int:mid>/file")
 def model_file(mid):
-    return _send(classrooms.model(mid)["path"], mime="model/gltf-binary")
+    # `v` is the stored name: it changes with the file
+    return _send(classrooms.model(mid)["path"], mime="model/gltf-binary", max_age=604800 if request.args.get("v") else 0)
 
 
 @app_api.get("/models/<int:mid>/usage")
@@ -75,9 +76,9 @@ def delete_model(mid):
 # ---------------------------------------------------------------- device and recording lifecycle
 @app_api.get("/device")
 def device_status():
-    if DEMO:
-        from backend import demo
-        return jsonify(demo.device_status())
+    if ONLINE:
+        from backend import online
+        return jsonify(online.device_status())
     return jsonify(link.status())
 
 

@@ -1,16 +1,18 @@
-"""Vercel entry point: the read-only online demo. On a computer, use LANCER_EDUVISION.bat instead."""
+"""Vercel entry point: the online version (backend/online.py). On a computer, use LANCER_EDUVISION.bat instead."""
 import os
 import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-DATA = Path(tempfile.gettempdir()) / "eduvision_demo"
-os.environ["EDUVISION_DEMO"] = "1"
-os.environ["EDUVISION_DATA_DIR"] = str(DATA)
+os.environ["EDUVISION_ONLINE"] = "1"
+os.environ.setdefault("EDUVISION_DATA_DIR", str(Path(tempfile.gettempdir()) / "eduvision_online"))
+# Public address and public key of the database: they open nothing without EDUVISION_SECRET, which only exists in the hosting settings.
+os.environ.setdefault("SUPABASE_URL", "https://bvzyyswcofhhntrcdwan.supabase.co")
+os.environ.setdefault("SUPABASE_KEY", "sb_publishable_bUasy53DenxuIXDjUxmhrA_bOK0xMUP")
 
-from backend import demo  # noqa: E402
+from backend import online  # noqa: E402
 
-demo.prepare(DATA)
+online.prepare(os.environ["EDUVISION_DATA_DIR"])
 
 from backend.app import app  # noqa: E402,F401

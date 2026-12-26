@@ -6,6 +6,7 @@ import threading
 
 from backend.database import db, now_iso
 from backend.services import events
+from config.settings import ONLINE
 
 log = logging.getLogger("eduvision.jobs")
 _handlers = {}
@@ -27,7 +28,8 @@ def enqueue(kind, target_id=None):
             return same["id"]
         job_id = c.execute("INSERT INTO jobs(kind,target_id,created_at,updated_at) VALUES (?,?,?,?)",
                            (kind, target_id, now_iso(), now_iso())).lastrowid
-    _lanes[_handlers[kind][1]].put(job_id)
+    if not ONLINE:                      # online, the page asks for the work (backend/api/session.py)
+        _lanes[_handlers[kind][1]].put(job_id)
     return job_id
 
 

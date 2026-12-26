@@ -19,3 +19,8 @@ __pycache__/
 # Kept on this computer only
 /archive/
 /hardware/wokwi/wokwigw/
+
+# Online version: secrets and the professor's account
+/.env.online
+/.env.local
+/COMPTE_PROFESSEUR.txt

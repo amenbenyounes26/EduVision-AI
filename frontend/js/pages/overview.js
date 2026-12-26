@@ -1,8 +1,9 @@
 // Overview: the day at a glance, then widgets the user can add, move, resize and remove.
-import { html, DEMO, useState, useEffect, useRef, useData, go, settings, saveSettings, device, courses, fmtDay, fmtWhen, fmtDuration, isoDay, addDays, toDate, minutes, plural, DAYS, clamp } from '../core.js';
+import { html, useState, useEffect, useRef, useData, go, settings, saveSettings, device, courses, fmtDay, fmtWhen, fmtDuration, isoDay, addDays, toDate, minutes, plural, DAYS, clamp } from '../core.js';
 import { Icon, Button, Load, Skeleton, Empty, CourseTag, Dot, Status, openMenu, attempt, toast, cx } from '../ui.js';
 import { DocRow, openDocument } from '../library.js';
 import { camera, takePicture } from '../camera.js';
+import { openVoice } from '../voice.js';
 
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 function useMinute() {
@@ -62,7 +63,7 @@ function Progression({ data }) {
 }
 
 const Quick = () => html`<div class="quick">${[
-  ['camera', 'Capture whiteboard', () => (DEMO ? go('capture') : attempt(async () => { const { id } = await takePicture(); go('capture/' + id); }))], ['circle-dot', 'Record a lecture', () => go('capture')],
+  ['camera', 'Capture whiteboard', () => attempt(async () => { const { id } = await takePicture(); go('capture/' + id); })], ['mic', 'Record a voice message', () => openVoice()],
   ['message-circle-more', 'Ask the assistant', () => go('assistant')], ['upload', 'Add a lecture file', () => go('recordings?add=1')]].map(([icon, label, run]) => html`<button type="button" key=${label} onClick=${run}><${Icon} name=${icon} size=${21} /><span>${label}</span></button>`)}</div>`;
 
 const WIDGETS = {

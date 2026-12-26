@@ -1,6 +1,6 @@
 // The computer's camera: preview, pictures and recordings. The server decides when a recording starts or stops
 // (button in the app or on the IoT device); this module drives the hardware and reports what really happens.
-import { DEMO, api, createStore, settings, device, onEvent, uploadFile, CLIENT } from './core.js';
+import { ONLINE, api, createStore, settings, device, onEvent, uploadFile, CLIENT } from './core.js';
 import { toast } from './ui.js';
 
 // state: disconnected, connecting, connected, error
@@ -176,7 +176,7 @@ async function finish(mine) {
   } catch (error) { toast.error(error); }
 }
 
-export const startRecording = async (via) => { if (DEMO) location.hash = '#/capture'; else await api.post('device/start', { via, client: CLIENT }); };      // the online camera test is there
+export const startRecording = async (via) => { if (ONLINE) location.hash = '#/capture'; else await api.post('device/start', { via, client: CLIENT }); };      // the online camera test is there
 export const stopRecording = () => api.post('device/stop');
 
 // ------------------------------------------------------------ orders from the server

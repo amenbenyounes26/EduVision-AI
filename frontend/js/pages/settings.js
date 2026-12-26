@@ -1,11 +1,12 @@
 // Settings. Every value is stored at once and used by the part of the application it names.
-import { html, useState, useEffect, api, useData, settings, hasKey, loadSettings, saveSettings, device, fmtSize, plural, uploadFile } from '../core.js';
+import { html, useState, useEffect, api, useData, settings, hasKey, loadSettings, saveSettings, device, fmtSize, plural, uploadFile, user, ONLINE } from '../core.js';
 import { Icon, Button, ActionButton, Load, Skeleton, Segmented, Select, Toggle, Input, Field, attempt, toast, confirm, pickFiles, Badge, cx, download, openModal, useSubmit } from '../ui.js';
-import { orderedPages } from '../shell.js';
+import { orderedPages, signOut } from '../shell.js';
 import { camera, inputs, restartCamera, openCamera, watchCamera, refreshInputs } from '../camera.js';
 import { LiveVideo } from './capture.js';
 
-const SECTIONS = [['profile', 'Profile', 'user'], ['appearance', 'Appearance', 'palette'], ['camera', 'Camera', 'camera'], ['iot', 'IoT and Wokwi', 'cpu'], ['ai', 'AI', 'sparkles'], ['notifications', 'Notifications', 'bell'], ['storage', 'Storage', 'hard-drive']];
+const SECTIONS = [['profile', 'Profile', 'user'], ['appearance', 'Appearance', 'palette'], ['camera', 'Camera', 'camera'], ['iot', 'IoT and Wokwi', 'cpu'], ['ai', 'AI', 'sparkles'], ['notifications', 'Notifications', 'bell'], ['storage', 'Storage', 'hard-drive']].filter(([k]) => !ONLINE || !['iot', 'ai', 'storage'].includes(k));
+if (ONLINE) SECTIONS.push(['account', 'Account', 'user-round']);
 const set = (key, value, message) => attempt(() => saveSettings({ [key]: value }), message);
 
 const Group = ({ title, text, children }) => html`<section class="setting-group"><h2>${title}</h2>${text && html`<p class="muted">${text}</p>`}<div class="card" style=${text ? '' : 'margin-top:10px'}>${children}</div></section>`;
@@ -82,8 +83,14 @@ function Storage() {
     <${Group} title="Largest accepted files"><${Text} k="storage.max_image_mb" label="Pictures" type="number" unit="MB" /><${Text} k="storage.max_audio_mb" label="Audio" type="number" unit="MB" /><${Text} k="storage.max_video_mb" label="Video" type="number" unit="MB" /><${Text} k="storage.max_document_mb" label="Documents" type="number" unit="MB" /><//>`; }}<//>`;
 }
 
-const VIEWS = { profile: Profile, appearance: Appearance, camera: CameraSettings, iot: Iot, ai: Ai, notifications: Notifications, storage: Storage };
+function Account() {
+  const u = user.use();
+  return html`<${Group} title="Account" text=${u.guest ? 'You are in a private guest space. It is deleted after 14 days without a visit.' : 'Your courses, documents and settings are saved in this account.'}><${Row} label=${u.guest ? 'Guest' : u.name} hint=${u.email} wide><${Button} size="small" icon="log-out" onClick=${signOut}>Sign out<//><//>
+    <${Row} label="Largest file" hint="Documents, pictures and audio"><span class="num muted">4 MB</span><//><${Row} label="AI requests" hint="Reading, transcripts, summaries and the assistant"><span class="num muted">${u.guest ? 15 : 300} a day</span><//><//>`;
+}
+
+const VIEWS = { ...(ONLINE && { account: Account }), profile: Profile, appearance: Appearance, camera: CameraSettings, iot: Iot, ai: Ai, notifications: Notifications, storage: Storage };
 export default function Settings({ id }) {
-  const section = VIEWS[id] ? id : 'profile', View = VIEWS[section];
+  const section = SECTIONS.some(([k]) => k === id) ? id : 'profile', View = VIEWS[section];
   return html`<div class="settings"><nav class="settings-nav" aria-label="Settings">${SECTIONS.map(([k, label, icon]) => html`<a key=${k} href=${'#/settings/' + k} class=${k === section ? 'on' : ''}><${Icon} name=${icon} size=${17} />${label}</a>`)}</nav><div key=${section}><${View} /></div></div>`;
 }

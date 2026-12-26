@@ -5,6 +5,7 @@ from pathlib import Path
 
 from werkzeug.utils import secure_filename
 
+from backend import online
 from config.settings import DATA_DIR
 
 
@@ -16,6 +17,8 @@ def absolute(stored):
     path = (DATA_DIR / str(stored)).resolve()
     if not path.is_relative_to(DATA_DIR / "storage"):
         raise FileNotFoundError("File outside the storage folder")
+    if not path.is_file():
+        online.restore_file(stored, path)
     if not path.is_file():
         raise FileNotFoundError(f"File missing: {Path(str(stored)).name}")
     return path
@@ -47,7 +50,7 @@ def download_name(title, suffix):
 
 
 def remove(stored):
-    if stored:
+    if stored and not online.is_sample(stored):          # the sample files are shared by every workspace
         try:
             absolute(stored).unlink()
         except FileNotFoundError:

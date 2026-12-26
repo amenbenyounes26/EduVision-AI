@@ -24,6 +24,13 @@ def _fonts():
     files = {"Edu": "arial.ttf", "Edu-Bold": "arialbd.ttf", "Edu-Italic": "ariali.ttf", "Edu-BoldItalic": "arialbi.ttf"}
     if "Edu" in pdfmetrics.getRegisteredFontNames():
         return "Edu", "Edu-Bold"
+    if not all((folder / f).is_file() for f in files.values()):      # no Windows fonts (online): those of Matplotlib
+        try:
+            import matplotlib
+            folder = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
+        except ImportError:
+            pass
+        files = {"Edu": "DejaVuSans.ttf", "Edu-Bold": "DejaVuSans-Bold.ttf", "Edu-Italic": "DejaVuSans-Oblique.ttf", "Edu-BoldItalic": "DejaVuSans-BoldOblique.ttf"}
     if not all((folder / f).is_file() for f in files.values()):
         return "Helvetica", "Helvetica-Bold"
     for name, file in files.items():

@@ -81,7 +81,7 @@ def image(upload, source="upload", session=None, when=None, title=None, subject_
     return captures.register(media, source, moment(when) or taken, title, subject_id)
 
 
-def lecture(upload, when=None, title=None, subject_id=None):
+def lecture(upload, when=None, title=None, subject_id=None, duration=None):
     ext = Path(upload.filename or "").suffix.lower()
     is_video = ext in recordings.VIDEO and not (ext == ".webm" and str(upload.mimetype).startswith("audio"))
     folder, limit = (VIDEO_DIR, "storage.max_video_mb") if is_video else (AUDIO_DIR, "storage.max_audio_mb")
@@ -96,7 +96,7 @@ def lecture(upload, when=None, title=None, subject_id=None):
     kind = "video" if has_video else "audio"
     media = add_media(sid, kind, path, digest, Path(upload.filename).name)
     # Without a date from the user, the upload time says nothing about the lecture time.
-    return recordings.register(media, kind, "dated_upload" if when else "upload", moment(when), title, subject_id)
+    return recordings.register(media, kind, "dated_upload" if when else "upload", moment(when), title, subject_id, duration)
 
 
 def device_audio(session, data):
