@@ -13,6 +13,7 @@ export function startBoard() {
     if (before.online !== (state !== 'offline')) note(state === 'offline' ? 'ESP32 offline' : 'ESP32 connected');
   };
   const note = (text) => change({ log: [{ text, at: new Date() }, ...board.get().log].slice(0, 6) });
+  let answer;
   follow(device.get().device);
   onEvent((e) => {
     if (e.type === 'device') follow(e.device);
@@ -22,7 +23,8 @@ export function startBoard() {
     note(text);
     if (key === 'photo') setTimeout(() => change({}), 900);                                    // its light goes out
     // Without an order from the application, the board switches its own recording light after 1.5 seconds (sketch.ino, ANSWER_MS).
-    else setTimeout(() => { if (!board.get().real) change({ recording: !board.get().recording }); }, 1600);
+    // Two presses within that time are one change for the board.
+    else { clearTimeout(answer); answer = setTimeout(() => { if (!board.get().real) change({ recording: !board.get().recording }); }, 1600); }
   });
 }
 export const photoLight = (b) => Date.now() - b.photo < 800;
